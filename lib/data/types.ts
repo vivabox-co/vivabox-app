@@ -32,6 +32,9 @@ export type Environment = "indoor" | "outdoor" | "mixto"
 
 export type DurationType = "corta" | "media" | "larga"
 
+// Température ressentie du lieu (col. temperatura du Sheet/Supabase).
+export type Temperature = "frio" | "templado" | "calido"
+
 type ExtraPersonOption = {
   allowed: boolean
   maxExtraPeople?: number
@@ -84,6 +87,7 @@ export type Experience = {
   /* 🔴 FILTRAGE INTELLIGENT */
   ambiance?: string[]
   environment?: Environment
+  temperature?: Temperature
 
   // Claves editoriales (col. claves_eleccion, ex-badges_visibles — renommée
   // le 23/08/2026 côté sheet : règle éditoriale resserrée à 2-3 infos qui

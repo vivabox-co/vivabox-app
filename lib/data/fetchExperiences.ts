@@ -6,6 +6,7 @@ import {
   EffortLevel,
   Environment,
   DurationType,
+  Temperature,
 } from "./types"
 import { parseCSV } from "@/lib/utils/csv"
 import { formatDuration } from "@/lib/format/duration"
@@ -67,6 +68,18 @@ function normalizeCategory(value: string): Category {
   return DEFAULT_CATEGORY
 }
 
+// Colonne optionnelle : vide ou valeur inconnue → undefined (pas de filtrage
+// possible sur cette expérience, et la section n'apparaît que si au moins une
+// expérience la renseigne).
+function normalizeTemperature(value: string = ""): Temperature | undefined {
+  const v = clean(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+  if (v === "frio" || v === "templado" || v === "calido") return v
+  return undefined
+}
+
 function isExperience(exp: Experience | null): exp is Experience {
   return exp !== null
 }
@@ -122,6 +135,7 @@ function mapRow(row: Record<string, string>): Experience | null {
     importantToKnow: toArray(row.info_importante),
     ambiance: toArray(row.ambiente_animo),
     environment: clean(row.entorno) as Environment,
+    temperature: normalizeTemperature(row.temperatura),
     badges: toArray(row.claves_eleccion, "|"),
     providerPhone: clean(row.proveedor_telefono),
     needsPhone: toBool(row.requiere_telefono),

@@ -15,9 +15,12 @@ import {
   TreePine,
   Shuffle,
   Sparkles,
+  Snowflake,
+  CloudSun,
+  Sun,
   type LucideIcon,
 } from "lucide-react"
-import { Category, Format, ActivityKey } from "@/lib/data/types"
+import { Category, Format, ActivityKey, Temperature } from "@/lib/data/types"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { getActivityIcon } from "@/lib/map/getActivityIcon"
 import { activityLabel } from "@/lib/map/activityLabels"
@@ -53,6 +56,12 @@ type Props = {
 
   indoorState: "indoor" | "outdoor" | "any"
   setIndoorState: (v: "indoor" | "outdoor" | "any") => void
+
+  // La section n'apparaît que si le catalogue renseigne au moins une
+  // température (colonne optionnelle).
+  temperatureOptions?: Temperature[]
+  activeTemperatures?: Temperature[]
+  toggleTemperature?: (t: Temperature) => void
 }
 
 // Fallback si l'appelant ne calcule pas la liste depuis le catalogue réel
@@ -83,6 +92,18 @@ const INDOOR_ICONS: Record<"any" | "indoor" | "outdoor", LucideIcon> = {
   outdoor: TreePine,
 }
 
+const TEMPERATURE_LABELS: Record<Temperature, string> = {
+  frio: "Frío",
+  templado: "Templado",
+  calido: "Cálido",
+}
+
+const TEMPERATURE_ICONS: Record<Temperature, LucideIcon> = {
+  frio: Snowflake,
+  templado: CloudSun,
+  calido: Sun,
+}
+
 /* ================= COMPONENT ================= */
 
 export default function FiltersDrawer({
@@ -103,6 +124,9 @@ export default function FiltersDrawer({
   toggleAmbiance,
   indoorState,
   setIndoorState,
+  temperatureOptions = [],
+  activeTemperatures = [],
+  toggleTemperature,
 }: Props) {
   if (!open) return null
 
@@ -118,7 +142,8 @@ export default function FiltersDrawer({
     activeCities.length +
     (activeFormats.length < ALL_FORMATS_COUNT ? activeFormats.length : 0) +
     activeAmbiances.length +
-    (indoorState !== "any" ? 1 : 0)
+    (indoorState !== "any" ? 1 : 0) +
+    activeTemperatures.length
 
   return (
     <>
@@ -182,6 +207,16 @@ export default function FiltersDrawer({
             </Chip>
           ))}
         </MainSection>
+
+        {temperatureOptions.length > 0 && toggleTemperature && (
+          <MainSection title="Temperatura">
+            {temperatureOptions.map(t => (
+              <Chip key={t} active={activeTemperatures.includes(t)} onClick={() => toggleTemperature(t)} icon={TEMPERATURE_ICONS[t]}>
+                {TEMPERATURE_LABELS[t]}
+              </Chip>
+            ))}
+          </MainSection>
+        )}
 
         <Footer resultCount={resultCount} activeCount={activeCount} onReset={onReset} onClose={onClose} />
       </div>

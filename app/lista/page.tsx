@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Search, Heart, MapPin, Users, Clock, CheckCircle2 } from "lucide-react"
 
-import { Experience, Category, Format, ActivityKey } from "@/lib/data/types"
+import { Experience, Category, Format, ActivityKey, Temperature } from "@/lib/data/types"
 import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import { filterExperiences } from "@/lib/product/filterExperiences"
 import { buildActivityFilters } from "@/lib/product/buildActivityFilters"
 import { buildAmbianceFilters } from "@/lib/product/buildAmbianceFilters"
+import { buildTemperatureFilters } from "@/lib/product/buildTemperatureFilters"
 
 import BottomSheet from "@/components/ui/BottomSheet"
 import ExperienceExploreMeta from "@/components/experience/ExperienceExploreMeta"
@@ -59,6 +60,7 @@ export default function ListaPage() {
   const [activeAmbiances, setActiveAmbiances] = useState<string[]>([])
   const [indoorState, setIndoorState] =
     useState<"indoor" | "outdoor" | "any">("any")
+  const [activeTemperatures, setActiveTemperatures] = useState<Temperature[]>([])
 
   useEffect(() => {
     fetchExperiences()
@@ -84,7 +86,13 @@ export default function ListaPage() {
     [experiences]
   )
 
+  const temperatureOptions = useMemo(
+    () => buildTemperatureFilters(experiences),
+    [experiences]
+  )
+
   const { filteredExperiences } = filterExperiences(experiences, {
+    temperatures: activeTemperatures,
     categories: ["gastro", "bienestar", "aventura", "cultura", "estancias"],
     formats: activeFormats,
     cities: activeCities,
@@ -291,6 +299,7 @@ export default function ListaPage() {
           setActiveCities([])
           setActiveAmbiances([])
           setIndoorState("any")
+          setActiveTemperatures([])
         }}
         activityFilters={activityFilters}
         activeActivities={activeActivities}
@@ -322,6 +331,13 @@ export default function ListaPage() {
         }
         indoorState={indoorState}
         setIndoorState={setIndoorState}
+        temperatureOptions={temperatureOptions}
+        activeTemperatures={activeTemperatures}
+        toggleTemperature={t =>
+          setActiveTemperatures(p =>
+            p.includes(t) ? p.filter(x => x !== t) : [...p, t]
+          )
+        }
       />
 
       {/* ================= RECO OVERLAY ================= */}

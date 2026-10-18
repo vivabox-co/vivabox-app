@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import { getExperiencePhotos } from "@/lib/data/getExperiencePhotos"
-import { Experience, Format, Category, ActivityKey } from "@/lib/data/types"
+import { Experience, Format, Category, ActivityKey, Temperature } from "@/lib/data/types"
 import { createPinIcon } from "@/lib/map/createPinIcon"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { categoryLabel } from "@/lib/map/categoryLabels"
@@ -35,6 +35,7 @@ type MapViewProps = {
   activeAmbiances?: string[]
   indoorState?: "indoor" | "outdoor" | "any"
   activeActivities?: ActivityKey[]
+  activeTemperatures?: Temperature[]
   /** Called once the initially visible tile batch has finished loading. */
   onFirstTilesLoaded?: () => void
 }
@@ -119,6 +120,7 @@ export default function MapView({
   activeAmbiances = [],
   indoorState = "any",
   activeActivities = [],
+  activeTemperatures = [],
   onFirstTilesLoaded,
 }: MapViewProps) {
   const [experiences, setExperiences] = useState<Experience[]>([])
@@ -171,6 +173,7 @@ export default function MapView({
       cities: activeCities,
       ambiances: activeAmbiances,
       indoorState,
+      temperatures: activeTemperatures,
       activities: activeActivities,
     })
   }, [
@@ -180,6 +183,7 @@ export default function MapView({
     activeCities,
     activeAmbiances,
     indoorState,
+    activeTemperatures,
     activeActivities,
   ])
 

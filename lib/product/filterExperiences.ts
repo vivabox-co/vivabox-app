@@ -1,4 +1,4 @@
-import { Experience, Category, Format, ActivityKey } from "@/lib/data/types"
+import { Experience, Category, Format, ActivityKey, Temperature } from "@/lib/data/types"
 
 export type ExperienceFilters = {
   categories: Category[]
@@ -6,6 +6,7 @@ export type ExperienceFilters = {
   cities?: string[]
   ambiances?: string[]
   indoorState?: "indoor" | "outdoor" | "any"
+  temperatures?: Temperature[]
   searchText?: string
   activities?: ActivityKey[]   // 🔥 data-driven
 }
@@ -20,6 +21,7 @@ export function filterExperiences(
     cities = [],
     ambiances = [],
     indoorState = "any",
+    temperatures = [],
     searchText = "",
     activities = [],
   } = filters
@@ -52,6 +54,13 @@ export function filterExperiences(
       indoorState !== "any" &&
       exp.environment &&
       exp.environment !== indoorState
+    )
+      return false
+
+    /* 🌡 TEMPÉRATURE */
+    if (
+      temperatures.length &&
+      (!exp.temperature || !temperatures.includes(exp.temperature))
     )
       return false
 

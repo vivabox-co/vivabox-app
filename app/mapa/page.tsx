@@ -9,11 +9,13 @@ import {
   Category,
   Format,
   ActivityKey,
+  Temperature,
 } from "@/lib/data/types"
 import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import { filterExperiences } from "@/lib/product/filterExperiences"
 import { buildActivityFilters } from "@/lib/product/buildActivityFilters"
 import { buildAmbianceFilters } from "@/lib/product/buildAmbianceFilters"
+import { buildTemperatureFilters } from "@/lib/product/buildTemperatureFilters"
 
 import BottomSheet from "@/components/ui/BottomSheet"
 import ExperienceExploreMeta from "@/components/experience/ExperienceExploreMeta"
@@ -65,6 +67,7 @@ export default function MapaPage() {
   const [activeAmbiances, setActiveAmbiances] = useState<string[]>([])
   const [indoorState, setIndoorState] =
     useState<"indoor" | "outdoor" | "any">("any")
+  const [activeTemperatures, setActiveTemperatures] = useState<Temperature[]>([])
 
   // 🔐 Route protégée par le middleware (cookie vb_session, 7 jours) — pas
   // de vérification côté client ici : sessionStorage ne survit pas à la
@@ -98,6 +101,11 @@ export default function MapaPage() {
     [experiences]
   )
 
+  const temperatureOptions = useMemo(
+    () => buildTemperatureFilters(experiences),
+    [experiences]
+  )
+
   const filterResult = useMemo(() => {
     return filterExperiences(experiences, {
       categories: activeCategories,
@@ -105,6 +113,7 @@ export default function MapaPage() {
       cities: activeCities,
       ambiances: activeAmbiances,
       indoorState,
+      temperatures: activeTemperatures,
       activities: activeActivities,
     })
   }, [
@@ -114,6 +123,7 @@ export default function MapaPage() {
     activeCities,
     activeAmbiances,
     indoorState,
+    activeTemperatures,
     activeActivities,
   ])
 
@@ -126,6 +136,7 @@ export default function MapaPage() {
     setActiveCities([])
     setActiveAmbiances([])
     setIndoorState("any")
+    setActiveTemperatures([])
   }
 
   return (
@@ -202,6 +213,7 @@ export default function MapaPage() {
             activeCities={activeCities}
             activeAmbiances={activeAmbiances}
             indoorState={indoorState}
+            activeTemperatures={activeTemperatures}
             activeActivities={activeActivities}
             onSelect={(exp: Experience) => {
               if (!exp?.id) return
@@ -288,6 +300,15 @@ export default function MapaPage() {
         }
         indoorState={indoorState}
         setIndoorState={setIndoorState}
+        temperatureOptions={temperatureOptions}
+        activeTemperatures={activeTemperatures}
+        toggleTemperature={(t: Temperature) =>
+          setActiveTemperatures(prev =>
+            prev.includes(t)
+              ? prev.filter(x => x !== t)
+              : [...prev, t]
+          )
+        }
       />
 
       {/* ================= RECO OVERLAY ================= */}
