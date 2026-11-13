@@ -61,6 +61,40 @@ function ResizeFix() {
   return null
 }
 
+/* 🔒 Limite le dézoom et le déplacement à la zone de toutes les expériences
+   (+ ~25 % de marge), pour ne plus pouvoir dézoomer jusqu'à la planète
+   entière. Basé sur le catalogue complet, pas sur les pins filtrés. La vue
+   initiale n'est pas modifiée. */
+const BOUNDS_MARGIN = 0.25
+
+function BoundsLimiter({ experiences }: { experiences: Experience[] }) {
+  const map = useMap()
+
+  useEffect(() => {
+    const pts: [number, number][] = []
+    for (const e of experiences) {
+      const lat = Number(e.lat)
+      const lng = Number(e.lng)
+      if (!isNaN(lat) && !isNaN(lng)) pts.push([lat, lng])
+    }
+    if (!pts.length) return
+
+    const bounds = L.latLngBounds(pts).pad(BOUNDS_MARGIN)
+
+    const apply = () => {
+      map.setMaxBounds(bounds)
+      map.options.maxBoundsViscosity = 1
+      map.setMinZoom(map.getBoundsZoom(bounds, false))
+    }
+
+    apply()
+    window.addEventListener("resize", apply)
+    return () => window.removeEventListener("resize", apply)
+  }, [map, experiences])
+
+  return null
+}
+
 /* 📍 Fly to user location when it becomes available */
 function FlyToPosition({ position }: { position: [number, number] | null }) {
   const map = useMap()
@@ -197,6 +231,7 @@ export default function MapView({
         whenReady={() => setMapReady(true)}
       >
         {mapReady && <ResizeFix />}
+        {mapReady && <BoundsLimiter experiences={experiences} />}
 
         {mapReady && (
           <TileLayer
