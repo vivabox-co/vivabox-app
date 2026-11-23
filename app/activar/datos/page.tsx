@@ -71,12 +71,17 @@ export default function DatosPage() {
       return
     }
 
+    // La date peut rester vide : quelqu'un qui se reconnecte avec un code déjà
+    // activé n'en a pas besoin (le serveur la réclame seulement pour une
+    // première activation, voir INVALID_BIRTHDATE). Partiellement remplie ou
+    // impossible, en revanche, elle est refusée ici.
+    const birthEmpty = !birth.dia && !birth.mes && !birth.anio
     const birthIso = toIsoBirthDate(birth.dia, birth.mes, birth.anio)
-    if (!birthIso) {
+    if (!birthEmpty && !birthIso) {
       setError("Revisa tu fecha de nacimiento")
       return
     }
-    const minor = isMinorBirthDate(birthIso)
+    const minor = birthIso !== null && isMinorBirthDate(birthIso)
     if (minor && (guardianNombre.trim().length < 2 || !EMAIL_RE.test(guardianEmail.trim()))) {
       setError("Completa los datos del adulto responsable")
       return
@@ -102,7 +107,7 @@ export default function DatosPage() {
           nombre: nombreCompleto,
           email,
           aceptaTerminos,
-          fechaNacimiento: birthIso,
+          ...(birthIso ? { fechaNacimiento: birthIso } : {}),
           // Seulement si la date indique un mineur : sinon aucun champ adulte
           // n'est envoyé (ni même visible).
           ...(minor ? { guardianNombre: guardianNombre.trim(), guardianEmail: guardianEmail.trim() } : {}),
@@ -316,7 +321,7 @@ export function DatosCardBody({
   const isMinor = birthIso !== null && isMinorBirthDate(birthIso)
   const birthInvalid =
     birth.anio.length === 4 && birth.dia !== "" && birth.mes !== "" && birthIso === null
-  const formComplete = isFormComplete(codigo, nombre, apellido, email, aceptaTerminos, birthIso !== null, isMinor, guardianNombre, guardianEmail)
+  const formComplete = isFormComplete(codigo, nombre, apellido, email, aceptaTerminos, birthIso !== null || (!birth.dia && !birth.mes && !birth.anio), isMinor, guardianNombre, guardianEmail)
   const ctaEnabled = formComplete && !loading && !disabled
 
   return (
@@ -657,7 +662,7 @@ function mapError(code: string) {
     case "CONSENT_REQUIRED":
       return "Debes aceptar los Términos y la Política de Datos"
     case "INVALID_BIRTHDATE":
-      return "Revisa tu fecha de nacimiento"
+      return "Ingresa tu fecha de nacimiento"
     case "GUARDIAN_REQUIRED":
       return "Completa los datos del adulto responsable"
     case "INVALID_GUARDIAN_EMAIL":

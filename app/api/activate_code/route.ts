@@ -36,6 +36,42 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "INVALID_EMAIL" })
     }
 
+    const normalizedCode = normalizeCode(codeInput)
+    const supabase = getSupabase()
+    const ip = getClientIp(req)
+
+    function rejected(error: string) {
+      console.warn(`ACTIVATE REJECTED: ${error} ip=${ip} code=${normalizedCode}`)
+      return NextResponse.json({ success: false, error })
+    }
+
+    const [ipAllowed, codeAllowed, globalAllowed] = await Promise.all([
+      checkRateLimit(supabase, `ip:${ip}`, "activate", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES),
+      checkRateLimit(supabase, `code:${normalizedCode}`, "activate", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES),
+      checkRateLimit(supabase, "global", "activate", GLOBAL_RATE_LIMIT_MAX_ATTEMPTS, GLOBAL_RATE_LIMIT_WINDOW_MINUTES),
+    ])
+
+    if (!ipAllowed || !codeAllowed || !globalAllowed) {
+      return rejected("TOO_MANY_ATTEMPTS")
+    }
+
+    // Un code déjà activé n'a pas à fournir de date de naissance : la personne
+    // qui se reconnecte (nouvel appareil) passe par ce même formulaire, et
+    // l'âge ne sert qu'à la première activation. On le détecte avant de
+    // valider l'âge ; la mise à jour atomique plus bas reste la vraie garde
+    // contre une double activation.
+    const { data: existingCode } = await supabase
+      .from("activation_codes")
+      .select("status")
+      .eq("code_normalized", normalizedCode)
+      .maybeSingle()
+    if (!existingCode) {
+      return rejected("INVALID")
+    }
+    if (existingCode.status === "activated") {
+      return rejected("ALREADY_ACTIVATED")
+    }
+
     // Date de naissance : l'âge est toujours recalculé ici, jamais pris tel
     // quel du client. Un mineur doit être accompagné d'un adulte responsable
     // (nom + email différent du sien) dont la case de consentement ci-dessus
@@ -59,25 +95,6 @@ export async function POST(req: Request) {
       if (guardianEmail === email) {
         return NextResponse.json({ success: false, error: "GUARDIAN_SAME_EMAIL" })
       }
-    }
-
-    const normalizedCode = normalizeCode(codeInput)
-    const supabase = getSupabase()
-    const ip = getClientIp(req)
-
-    function rejected(error: string) {
-      console.warn(`ACTIVATE REJECTED: ${error} ip=${ip} code=${normalizedCode}`)
-      return NextResponse.json({ success: false, error })
-    }
-
-    const [ipAllowed, codeAllowed, globalAllowed] = await Promise.all([
-      checkRateLimit(supabase, `ip:${ip}`, "activate", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES),
-      checkRateLimit(supabase, `code:${normalizedCode}`, "activate", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES),
-      checkRateLimit(supabase, "global", "activate", GLOBAL_RATE_LIMIT_MAX_ATTEMPTS, GLOBAL_RATE_LIMIT_WINDOW_MINUTES),
-    ])
-
-    if (!ipAllowed || !codeAllowed || !globalAllowed) {
-      return rejected("TOO_MANY_ATTEMPTS")
     }
 
     // Une seule mise à jour conditionnelle, atomique : impossible d'activer
