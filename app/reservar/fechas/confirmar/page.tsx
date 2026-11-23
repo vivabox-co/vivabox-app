@@ -7,6 +7,13 @@ import { useUI, usePageReady } from "@/components/ui/UIContext"
 import BrandRibbon from "@/components/ui/BrandRibbon"
 import ExperienceSummaryCard from "@/components/list/ExperienceSummaryCard"
 import PhoneNumberField from "@/components/ui/PhoneNumberField"
+import GuestDetailsForm from "@/components/reservar/GuestDetailsForm"
+import {
+  emptyGuestDetails,
+  getBookingRequirements,
+  isGuestDetailsComplete,
+  type GuestDetailsDraft,
+} from "@/lib/constants/bookingFields"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 
 // Pas de constante ES partagée pour les abréviations de jour dans le projet
@@ -65,6 +72,7 @@ export default function ConfirmarReservaPage() {
 
   const [whatsapp, setWhatsapp] = useState("")
   const [whatsappValid, setWhatsappValid] = useState(false)
+  const [guestDetails, setGuestDetails] = useState<GuestDetailsDraft>(emptyGuestDetails)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
 
@@ -109,7 +117,8 @@ export default function ConfirmarReservaPage() {
   const totalPeople = baseCapacity + reservationExtraPeople
   const preferredDate = reservationDates[0]
 
-  const isFormComplete = whatsappValid
+  const requirements = getBookingRequirements(exp.category, exp.activity_key, totalPeople)
+  const isFormComplete = whatsappValid && isGuestDetailsComplete(requirements, guestDetails)
   const horarioValue = buildHorarioValue(reservationDates, reservationHours)
 
   function startEditName() {
@@ -160,6 +169,7 @@ export default function ConfirmarReservaPage() {
           extraPeople: reservationExtraPeople,
           whatsapp,
           mensaje: `Horario: ${horarioValue}`,
+          guestDetails,
         }),
       })
 
@@ -169,7 +179,11 @@ export default function ConfirmarReservaPage() {
         clearReservationDraft()
         router.push(`/reservar/fechas/confirmacion?bookingId=${data.bookingId}`)
       } else {
-        setError("No se pudo enviar la solicitud. Por favor, intenta de nuevo.")
+        setError(
+          data.error === "INVALID_GUEST_DETAILS"
+            ? "Revisa los datos que te pedimos: hay algún campo incompleto o inválido."
+            : "No se pudo enviar la solicitud. Por favor, intenta de nuevo."
+        )
         setSubmitting(false)
       }
     } catch {
@@ -265,6 +279,8 @@ export default function ConfirmarReservaPage() {
         />
         <p style={helperText}>Te avisaremos por aquí cuando el lugar confirme tu fecha.</p>
       </section>
+
+      <GuestDetailsForm requirements={requirements} value={guestDetails} onChange={setGuestDetails} />
 
       {error && <p style={errorText}>{error}</p>}
 

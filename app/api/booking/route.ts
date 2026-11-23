@@ -4,6 +4,13 @@ import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { sendBeneficiaryBookingEmail } from "@/lib/services/beneficiaryEmail"
 import { sendGuardianBookingRequestEmail } from "@/lib/services/guardianEmail"
 import { newGuardianLink } from "@/lib/services/guardian"
+import { loadPublishedExperiences } from "@/lib/services/experienceCatalog"
+import {
+  getBookingRequirements,
+  hasAnyRequirement,
+  parseGuestDetails,
+  type GuestDetails,
+} from "@/lib/constants/bookingFields"
 
 const UNIQUE_VIOLATION = "23505"
 
@@ -38,6 +45,31 @@ export async function POST(req: NextRequest) {
 
     if (!experienceCode) {
       return NextResponse.json({ success: false, error: "INVALID_INPUT" });
+    }
+
+    // Données demandées selon la catégorie (document, intolérances, santé...) —
+    // voir lib/constants/bookingFields.ts. Catégorie/activité relues côté
+    // serveur pour ne pas dépendre de ce qu'envoie le client. Si le catalogue
+    // est indisponible on n'enregistre rien plutôt que de bloquer la
+    // réservation.
+    let guestDetails: GuestDetails | null = null
+    try {
+      const experiences = await loadPublishedExperiences()
+      const exp = experiences.find((e) => e.id === experienceCode)
+      if (exp) {
+        const people = Number(cantidadPersonas)
+        const requirements = getBookingRequirements(exp.category, exp.activity_key, Number.isFinite(people) ? people : 1)
+        if (hasAnyRequirement(requirements)) {
+          guestDetails = parseGuestDetails(requirements, body.guestDetails)
+          if (!guestDetails) {
+            return NextResponse.json({ success: false, error: "INVALID_GUEST_DETAILS" });
+          }
+        }
+      } else {
+        console.error(`BOOKING: experience not found in catalog, code=${experienceCode}`)
+      }
+    } catch (catalogError) {
+      console.error("BOOKING CATALOG LOOKUP ERROR:", catalogError)
     }
 
     const supabase = getSupabase()
@@ -85,6 +117,7 @@ export async function POST(req: NextRequest) {
         requested_date: requestedDate,
         requested_dates: requestedDates,
         message,
+        ...(guestDetails ? { guest_details: guestDetails } : {}),
         ...(guardianLink
           ? {
               status: "pending_guardian",
