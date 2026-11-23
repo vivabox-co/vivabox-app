@@ -35,5 +35,17 @@ drop index if exists public.bookings_one_active_per_code;
 create unique index bookings_one_active_per_code on public.bookings (activation_code_id)
   where status = any (array['requested','alternative_proposed','confirmed','pending_guardian']);
 
+-- 4. Notification équipe quand l'adulte confirme (appliqué à la main sur Supabase,
+--    même webhook que notify_bookings_insert — URL et en-tête Authorization
+--    identiques, non versionnés ici car secrets) :
+--
+--   create trigger notify_bookings_guardian_approved
+--   after update on public.bookings for each row
+--   when (old.status = 'pending_guardian' and new.status = 'requested')
+--   execute function supabase_functions.http_request(<url>, 'POST', <headers>, '{}', '5000');
+--
+-- Côté vivabox-operativo : src/app/api/push/notify/route.ts ignore l'INSERT
+-- d'une réservation 'pending_guardian' et notifie sur cet UPDATE.
+
 create index if not exists bookings_guardian_token_idx on public.bookings (guardian_token_hash)
   where guardian_token_hash is not null;
