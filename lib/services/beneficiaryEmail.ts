@@ -15,8 +15,8 @@ import { maskCode } from "@/lib/utils/maskCode"
 // vivabox.com.co ne l'est pas encore (403 "domain is not verified" — même
 // constat que src/services/buyerEmail.ts du site vitrine), d'où le Reply-To
 // vers contact@ (Google Workspace) plutôt qu'un envoi direct depuis là.
-const FROM = process.env.BENEFICIARY_EMAIL_FROM || "Vivabox <reservas@notify.vivabox.com.co>"
-const REPLY_TO = "contact@vivabox.com.co"
+export const FROM = process.env.BENEFICIARY_EMAIL_FROM || "Vivabox <reservas@notify.vivabox.com.co>"
+export const REPLY_TO = "contact@vivabox.com.co"
 
 // Même logo que buyerEmail.ts (site vitrine) : URL absolue obligatoire pour
 // un client mail, hébergée là-bas mais réutilisable depuis n'importe quel
@@ -24,7 +24,7 @@ const REPLY_TO = "contact@vivabox.com.co"
 // (mode sombre Gmail).
 const LOGO_URL = "https://www.vivabox.com.co/images/email/vivabox-logo-full.png"
 
-type Content = {
+export type Content = {
   subject: string
   title: string
   paragraphs: string[]
@@ -32,11 +32,11 @@ type Content = {
   cta: { label: string; url: string } | null
 }
 
-function firstName(fullName: string) {
+export function firstName(fullName: string) {
   return fullName.trim().split(/\s+/)[0] || ""
 }
 
-function formatDateEs(dateStr: string | null): string {
+export function formatDateEs(dateStr: string | null): string {
   if (!dateStr) return ""
   const d = new Date(`${dateStr}T00:00:00`)
   if (isNaN(d.getTime())) return dateStr
@@ -64,7 +64,7 @@ function extractHorario(message: string | null): string {
   return approx ? `${label} · alrededor de las ${approx}` : label
 }
 
-function renderHtml(greeting: string, content: Content) {
+export function renderHtml(greeting: string, content: Content) {
   const paragraphs = content.paragraphs
     .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1C1C1C">${escapeHtml(p)}</p>`)
     .join("")
@@ -104,7 +104,7 @@ function renderHtml(greeting: string, content: Content) {
   `
 }
 
-function renderText(greeting: string, content: Content) {
+export function renderText(greeting: string, content: Content) {
   return [
     content.title,
     "",

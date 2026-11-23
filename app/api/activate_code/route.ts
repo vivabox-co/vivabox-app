@@ -7,6 +7,8 @@ import { generateSessionToken, hashSessionToken } from "@/lib/utils/sessionToken
 import { SESSION_VALIDITY_DAYS } from "@/lib/constants/session"
 import { LEGAL_VERSION } from "@/lib/constants/legal"
 import { sendWelcomeEmail } from "@/lib/services/beneficiaryEmail"
+import { sendGuardianActivationEmail } from "@/lib/services/guardianEmail"
+import { parseIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
 
 const RATE_LIMIT_MAX_ATTEMPTS = 5
 const RATE_LIMIT_WINDOW_MINUTES = 15
@@ -32,6 +34,31 @@ export async function POST(req: Request) {
 
     if (!isValidEmail(email)) {
       return NextResponse.json({ success: false, error: "INVALID_EMAIL" })
+    }
+
+    // Date de naissance : l'âge est toujours recalculé ici, jamais pris tel
+    // quel du client. Un mineur doit être accompagné d'un adulte responsable
+    // (nom + email différent du sien) dont la case de consentement ci-dessus
+    // vaut autorisation.
+    const birthDate = parseIsoBirthDate(body.fechaNacimiento)
+    if (!birthDate) {
+      return NextResponse.json({ success: false, error: "INVALID_BIRTHDATE" })
+    }
+    const isMinor = isMinorBirthDate(birthDate)
+    const guardianName = isMinor && typeof body.guardianNombre === "string" ? body.guardianNombre.trim().slice(0, 100) : ""
+    const guardianEmail =
+      isMinor && typeof body.guardianEmail === "string" ? body.guardianEmail.trim().toLowerCase().slice(0, 100) : ""
+
+    if (isMinor) {
+      if (guardianName.length < 2) {
+        return NextResponse.json({ success: false, error: "GUARDIAN_REQUIRED" })
+      }
+      if (!isValidEmail(guardianEmail)) {
+        return NextResponse.json({ success: false, error: "INVALID_GUARDIAN_EMAIL" })
+      }
+      if (guardianEmail === email) {
+        return NextResponse.json({ success: false, error: "GUARDIAN_SAME_EMAIL" })
+      }
     }
 
     const normalizedCode = normalizeCode(codeInput)
@@ -65,6 +92,12 @@ export async function POST(req: Request) {
         consent_terms_version: LEGAL_VERSION,
         consent_accepted_at: new Date().toISOString(),
         consent_accepted_ip: ip,
+        birth_date: birthDate,
+        guardian_required: isMinor,
+        guardian_name: isMinor ? guardianName : null,
+        guardian_email: isMinor ? guardianEmail : null,
+        guardian_consent_at: isMinor ? new Date().toISOString() : null,
+        guardian_consent_ip: isMinor ? ip : null,
       })
       .eq("code_normalized", normalizedCode)
       .eq("status", "unused")
@@ -105,6 +138,15 @@ export async function POST(req: Request) {
     // une fonction serverless (Vercel) peut être arrêtée dès la réponse
     // envoyée, ce qui tuerait un envoi non attendu avant qu'il ne parte.
     await sendWelcomeEmail({ name, email, code: normalizedCode })
+
+    if (isMinor) {
+      await sendGuardianActivationEmail({
+        guardianName,
+        guardianEmail,
+        beneficiaryName: name,
+        code: normalizedCode,
+      })
+    }
 
     const token = generateSessionToken()
     const expiresAt = new Date(Date.now() + SESSION_VALIDITY_DAYS * 24 * 60 * 60 * 1000).toISOString()

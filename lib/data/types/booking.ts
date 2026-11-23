@@ -38,6 +38,14 @@ export type Booking = {
     changedAt: string
   }[]
 
+  // Bénéficiaire mineur : chaque réservation attend la confirmation de
+  // l'adulte responsable ('pending' → 'approved' | 'declined' | 'expired').
+  // 'not_required' pour un bénéficiaire majeur. guardian = nom + email masqué.
+  guardianStatus: "not_required" | "pending" | "approved" | "declined" | "expired"
+  guardianExpiresAt: string | null
+  guardianLastSentAt: string | null
+  guardian: { name: string; emailMasked: string } | null
+
   experienceSnapshot: {
     id: string
     title: string
@@ -46,4 +54,15 @@ export type Booking = {
     category: string
     providerName: string
   }
+
+  // Personas adicionales al cupo incluido en el regalo — ver
+  // /reservar/fechas y POST /api/booking. extraAmount/extraUnitPrice son el
+  // snapshot tomado a la creación de la reserva (COP), no el precio actual.
+  extraPeople: number
+  extraUnitPrice: number | null
+  extraAmount: number | null
+  // 'not_required' (sin personas extra), 'pending' (reserva confirmada,
+  // pago pendiente) o 'paid'. Pasa a 'pending' desde vivabox-operativo al
+  // confirmar la reserva — nunca antes.
+  extraPaymentStatus: "not_required" | "pending" | "paid"
 }

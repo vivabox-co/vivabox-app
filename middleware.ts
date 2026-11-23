@@ -66,6 +66,14 @@ const publicRoutes = [
   // puisqu'on les lie depuis le formulaire d'activation lui-même, avant
   // toute session (voir app/activar/datos/page.tsx).
   '/legal',
+  // Lien cadeau court (voir app/r/[id]), ouvert avant toute activation.
+  // Slash final obligatoire : '/r' tout court matcherait aussi /reservar.
+  '/r/',
+  // Confirmation de l'adulte responsable d'un bénéficiaire mineur (lien reçu
+  // par email, voir app/adulto/[token]) : l'adulte n'a aucune session, le
+  // jeton du lien est son autorisation.
+  '/adulto/',
+  '/api/guardian/',
   // Écran affiché quand la vérification de session échoue pour une raison
   // technique (voir resolveSessionContext ci-dessous) — doit rester
   // atteignable sans repasser par la validation qui vient d'échouer.
@@ -175,7 +183,16 @@ export async function middleware(request: NextRequest) {
   // 1bis. Restriction desktop (toute l'app hors /api — un cron/webhook n'a
   //       pas de "type d'appareil" pertinent, et le bloquer casserait des
   //       appels serveur-à-serveur légitimes). Voir desktopGate ci-dessus.
-  if (!pathname.startsWith('/api/') && pathname !== DESKTOP_GATE_ROUTE) {
+  // /r/<id> (lien cadeau, voir app/r/[id]) reste ouvert sur ordinateur : la
+  //       page y affiche un QR à scanner depuis le téléphone.
+  // /adulto/<token> reste ouvert sur ordinateur aussi : un parent lit souvent
+  //       son email sur PC.
+  if (
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/r/') &&
+    !pathname.startsWith('/adulto/') &&
+    pathname !== DESKTOP_GATE_ROUTE
+  ) {
     const gate = desktopGate(request);
     if (gate) return gate;
   }

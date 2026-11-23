@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
+import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 
 // Rien ne faisait jamais passer une réservation confirmée à "completed" —
 // ça restait un statut purement manuel (édité à la main dans Supabase), donc
@@ -33,7 +34,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, completed: data?.length ?? 0 });
+    // Filet de sécurité : clôture aussi les demandes d'adulte responsable
+    // périmées (et prévient le bénéficiaire) même si personne n'ouvre l'app.
+    const expiredGuardian = await expireStaleGuardianBookings(supabase)
+
+    return NextResponse.json({ success: true, completed: data?.length ?? 0, guardianExpired: expiredGuardian.length });
 
   } catch (error) {
     console.error("CRON COMPLETE BOOKINGS ERROR:", error)

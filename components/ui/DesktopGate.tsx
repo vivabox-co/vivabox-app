@@ -21,7 +21,9 @@ export default function DesktopGate({ enabled }: { enabled: boolean }) {
   const router = useRouter()
 
   useEffect(() => {
-    if (!enabled || pathname === BLOCK_ROUTE || hasBypassCookie()) return
+    // /adulto/<token> (confirmation d'un parent depuis son email) doit rester
+    // utilisable sur ordinateur — voir middleware.ts.
+    if (!enabled || pathname === BLOCK_ROUTE || pathname.startsWith("/adulto/") || hasBypassCookie()) return
 
     const isDesktopLike =
       window.matchMedia("(pointer: fine)").matches && window.innerWidth > 900

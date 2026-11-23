@@ -34,6 +34,20 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
     return () => setHideNav(false)
   }, [])
 
+  // Lien/QR d'e-ticket (/activar?code=VIVA-XXXX-XXXX) : on mémorise le code
+  // pour pré-remplir /activar/datos, puis on le retire de la barre d'adresse.
+  // Page standard uniquement (pas les pages co-brandées).
+  useEffect(() => {
+    if (partner) return
+    const raw = new URLSearchParams(window.location.search).get("code")
+    if (raw === null) return
+    const alnum = raw.toUpperCase().replace(/[^A-Z0-9]/g, "")
+    if (/^VIVA[A-Z0-9]{8}$/.test(alnum)) {
+      sessionStorage.setItem("vb_codigo_prefill", alnum)
+    }
+    window.history.replaceState(null, "", window.location.pathname)
+  }, [partner])
+
   const handleContinue = () => {
     if (loading) return
 

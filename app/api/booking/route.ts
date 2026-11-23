@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { sendBeneficiaryBookingEmail } from "@/lib/services/beneficiaryEmail"
+import { sendGuardianBookingRequestEmail } from "@/lib/services/guardianEmail"
+import { newGuardianLink } from "@/lib/services/guardian"
 
 const UNIQUE_VIOLATION = "23505"
 
@@ -57,13 +59,23 @@ export async function POST(req: NextRequest) {
 
     const { data: activationCode, error: codeError } = await supabase
       .from("activation_codes")
-      .select("status")
+      .select("status, guardian_required, guardian_email")
       .eq("id", session.activation_code_id)
       .maybeSingle()
 
     if (codeError || !activationCode || activationCode.status !== "activated") {
       return NextResponse.json({ success: false, error: "CANNOT_BOOK" });
     }
+
+    // Bénéficiaire mineur : la réservation naît "pending_guardian" (invisible
+    // pour l'équipe) et n'avance qu'une fois l'adulte responsable confirmé,
+    // via le lien envoyé par email (voir lib/services/guardian.ts).
+    const needsGuardian = activationCode.guardian_required === true
+    if (needsGuardian && !activationCode.guardian_email) {
+      console.error(`BOOKING: guardian_required without guardian_email, code=${session.activation_code_id}`)
+      return NextResponse.json({ success: false, error: "SERVER_ERROR" });
+    }
+    const guardianLink = needsGuardian ? newGuardianLink() : null
 
     const { data: booking, error: insertError } = await supabase
       .from("bookings")
@@ -73,6 +85,16 @@ export async function POST(req: NextRequest) {
         requested_date: requestedDate,
         requested_dates: requestedDates,
         message,
+        ...(guardianLink
+          ? {
+              status: "pending_guardian",
+              guardian_status: "pending",
+              guardian_token_hash: guardianLink.tokenHash,
+              guardian_requested_at: new Date().toISOString(),
+              guardian_expires_at: guardianLink.expiresAt,
+              guardian_last_sent_at: new Date().toISOString(),
+            }
+          : {}),
       })
       .select("id")
       .single()
@@ -88,7 +110,11 @@ export async function POST(req: NextRequest) {
     // Best-effort, attendu pour la même raison que dans /api/activate_code
     // (fonction serverless) : ne fait jamais échouer la création, déjà
     // actée en base à ce stade.
-    await sendBeneficiaryBookingEmail(supabase, booking.id, "booking_received")
+    if (guardianLink) {
+      await sendGuardianBookingRequestEmail(supabase, booking.id, guardianLink.token, guardianLink.tokenHash.slice(0, 12))
+    } else {
+      await sendBeneficiaryBookingEmail(supabase, booking.id, "booking_received")
+    }
 
     return NextResponse.json({ success: true, bookingId: booking.id });
 

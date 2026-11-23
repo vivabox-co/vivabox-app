@@ -4,6 +4,7 @@ import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { formatApproxHour } from "@/lib/utils/formatApproxHour"
 import type { Experience } from "@/lib/data/types"
+import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 
 // bookings.status (Supabase) → BookingStatus attendu par le front
 // (components/ui/BookingTimeline.tsx). "waiting_provider" et
@@ -11,6 +12,10 @@ import type { Experience } from "@/lib/data/types"
 // actuel — ce sont des états dérivés côté front/API (voir plus bas), jamais
 // écrits tels quels en base.
 const STATUS_MAP: Record<string, string> = {
+  // "pending_guardian" (mineur, en attente de l'adulte) n'a pas d'étape
+  // propre dans la timeline : le front l'affiche via guardianStatus
+  // (voir seguimiento/[bookingId]), "requested" n'est qu'un repli de type.
+  pending_guardian: "requested",
   requested: "requested",
   alternative_proposed: "alternative_proposed",
   confirmed: "confirmed",
@@ -54,9 +59,13 @@ export async function GET(
       return NextResponse.json({ success: false, error: "INVALID_SESSION" });
     }
 
+    // Clôture d'abord les demandes d'adulte périmées (voir lib/services/guardian.ts)
+    // pour que la lecture ci-dessous reflète l'état réel.
+    await expireStaleGuardianBookings(supabase, session.activation_code_id)
+
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, activation_code_id, experience_code, requested_date, requested_dates, message, status, created_at, proposed_date, proposed_moment, proposed_hour, tracking_first_seen_at")
+      .select("id, activation_code_id, experience_code, requested_date, requested_dates, message, status, created_at, proposed_date, proposed_moment, proposed_hour, tracking_first_seen_at, extra_people, extra_people_unit_price, extra_people_amount, extra_payment_status, guardian_status, guardian_expires_at, guardian_last_sent_at")
       .eq("id", bookingId)
       .maybeSingle()
 
@@ -189,9 +198,31 @@ export async function GET(
       if (allPast) derivedStatus = "searching_alternative"
     }
 
+    // Adulte responsable : nom + email masqué (jamais l'adresse complète côté
+    // client), uniquement quand cette réservation est concernée.
+    let guardian: { name: string; emailMasked: string } | null = null
+    if (booking.guardian_status && booking.guardian_status !== "not_required") {
+      const { data: codeRow } = await supabase
+        .from("activation_codes")
+        .select("guardian_name, guardian_email")
+        .eq("id", booking.activation_code_id)
+        .maybeSingle<{ guardian_name: string | null; guardian_email: string | null }>()
+      if (codeRow?.guardian_email) {
+        const [local, domain] = codeRow.guardian_email.split("@")
+        guardian = {
+          name: codeRow.guardian_name ?? "",
+          emailMasked: `${local.slice(0, 2)}${"*".repeat(Math.max(1, local.length - 2))}@${domain}`,
+        }
+      }
+    }
+
     return NextResponse.json({
       success: true,
       data: {
+        guardianStatus: booking.guardian_status ?? "not_required",
+        guardianExpiresAt: booking.guardian_expires_at ?? null,
+        guardianLastSentAt: booking.guardian_last_sent_at ?? null,
+        guardian,
         id: booking.id,
         experienceId: booking.experience_code,
         date: booking.requested_date ?? "",
@@ -211,6 +242,10 @@ export async function GET(
           changedAt: r.changed_at,
         })),
         experienceSnapshot,
+        extraPeople: booking.extra_people ?? 0,
+        extraUnitPrice: booking.extra_people_unit_price ?? null,
+        extraAmount: booking.extra_people_amount ?? null,
+        extraPaymentStatus: booking.extra_payment_status ?? "not_required",
       },
     });
 

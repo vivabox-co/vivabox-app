@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { SESSION_VALIDITY_DAYS, SESSION_RENEWAL_THRESHOLD_DAYS } from "@/lib/constants/session"
+import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 
 // estado renvoyé au middleware, dans le vocabulaire historique (ère Google
 // Sheets) qu'il attend déjà : Activada / Reservada / Confirmada. "Rechazada"
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
 
     const { data: activationCode, error: codeError } = await supabase
       .from("activation_codes")
-      .select("status, beneficiary_name, created_at")
+      .select("status, beneficiary_name, created_at, guardian_required")
       .eq("id", session.activation_code_id)
       .maybeSingle()
 
@@ -77,11 +78,17 @@ export async function POST(req: NextRequest) {
     // cette liste : sans ça, le bénéficiaire retombait sur cette même
     // réservation refusée à chaque chargement de l'app, sans jamais pouvoir
     // en sortir tant qu'il n'en avait pas commencé une nouvelle.
+    // Demandes de confirmation d'adulte dont le lien est périmé : on les
+    // clôture avant de lire l'état (→ "cancelled" = "Rechazada" ci-dessous).
+    if (activationCode.guardian_required) {
+      await expireStaleGuardianBookings(supabase, session.activation_code_id)
+    }
+
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
       .select("id, status")
       .eq("activation_code_id", session.activation_code_id)
-      .in("status", ["requested", "alternative_proposed", "confirmed", "completed", "cancelled"])
+      .in("status", ["pending_guardian", "requested", "alternative_proposed", "confirmed", "completed", "cancelled"])
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -92,7 +99,7 @@ export async function POST(req: NextRequest) {
     }
 
     let estado: Estado = "Activada"
-    if (booking?.status === "requested" || booking?.status === "alternative_proposed") estado = "Reservada"
+    if (booking?.status === "pending_guardian" || booking?.status === "requested" || booking?.status === "alternative_proposed") estado = "Reservada"
     if (booking?.status === "confirmed" || booking?.status === "completed") estado = "Confirmada"
     if (booking?.status === "cancelled") estado = "Rechazada"
 

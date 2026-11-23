@@ -9,7 +9,9 @@ import PhotoGallery from "@/components/ui/PhotoGallery"
 import BrandRibbon from "@/components/ui/BrandRibbon"
 import BrandDots from "@/components/ui/BrandDots"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
+import { formatPrice } from "@/lib/utils/formatPrice"
 import { categoryColors } from "@/lib/map/categoryColors"
+import { EXTRA_PERSON_PRICE_COP } from "@/lib/constants/pricing"
 
 const MAX_DATES = 3
 
@@ -261,8 +263,14 @@ export default function FechasPage() {
                   +
                 </button>
               </div>
+              {extraPeople > 0 && (
+                <p style={extraPriceNote}>
+                  {extraPeople} persona{extraPeople > 1 ? "s" : ""} extra × ${formatPrice(EXTRA_PERSON_PRICE_COP)} = $
+                  {formatPrice(extraPeople * EXTRA_PERSON_PRICE_COP)}
+                </p>
+              )}
               <p style={personasNote}>
-                Las personas adicionales están sujetas a disponibilidad y costo adicional.
+                Las personas adicionales están sujetas a disponibilidad. El costo se paga una vez confirmada tu reserva.
                 {exp.extraPeopleOption?.note ? ` ${exp.extraPeopleOption.note}` : ""}
               </p>
             </>
@@ -668,6 +676,8 @@ const extraBtn: React.CSSProperties = {
 const extraCount: React.CSSProperties = { fontSize: 13, fontWeight: 500, minWidth: 130, textAlign: "center", color: "#444" }
 
 const personasNote: React.CSSProperties = { marginTop: 10, fontSize: 11, color: "#999", textAlign: "center", lineHeight: 1.4 }
+
+const extraPriceNote: React.CSSProperties = { marginTop: 10, fontSize: 13, fontWeight: 600, color: "#152F40", textAlign: "center" }
 
 const warnOverlay: React.CSSProperties = {
   position: "fixed",

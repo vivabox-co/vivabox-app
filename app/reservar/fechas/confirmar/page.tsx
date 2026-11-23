@@ -157,6 +157,7 @@ export default function ConfirmarReservaPage() {
           fechaDeseada: preferredDate,
           fechasDeseadas: reservationDates,
           cantidadPersonas: totalPeople,
+          extraPeople: reservationExtraPeople,
           whatsapp,
           mensaje: `Horario: ${horarioValue}`,
         }),

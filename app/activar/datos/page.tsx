@@ -7,6 +7,12 @@ import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { useNextCardMinHeight } from "@/components/ui/useNextCardMinHeight"
 import { ActivatedCard } from "@/app/activacion-completa/page"
 import { LEGAL_TERMS_PATH, LEGAL_PRIVACY_PATH } from "@/lib/constants/legal"
+import { toIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
+
+type BirthParts = { dia: string; mes: string; anio: string }
+const EMPTY_BIRTH: BirthParts = { dia: "", mes: "", anio: "" }
+const NOOP_CHANGE = () => {}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Un peu plus douce pour le dernier saut (vers "Tu regalo está activo"),
 // comme pour les autres transitions de ce flow (voir app/activar/page.tsx).
@@ -20,6 +26,9 @@ export default function DatosPage() {
   const [apellido, setApellido] = useState("")
   const [email, setEmail] = useState("")
   const [codigo, setCodigo] = useState("")
+  const [birth, setBirth] = useState<BirthParts>({ dia: "", mes: "", anio: "" })
+  const [guardianNombre, setGuardianNombre] = useState("")
+  const [guardianEmail, setGuardianEmail] = useState("")
   const [aceptaTerminos, setAceptaTerminos] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -29,6 +38,13 @@ export default function DatosPage() {
   useEffect(() => {
     setHideNav(true)
     return () => setHideNav(false)
+  }, [])
+
+  // Code pré-rempli depuis un lien/QR de e-ticket (voir ActivarWelcome). Reste
+  // en sessionStorage le temps de la session, sans toucher aux autres champs.
+  useEffect(() => {
+    const prefill = sessionStorage.getItem(CODE_PREFILL_KEY)
+    if (prefill) setCodigo(formatCode(prefill))
   }, [])
 
   const goToActivacionCompleta = () => {
@@ -41,6 +57,7 @@ export default function DatosPage() {
     // jouer l'animation complète du check pendant ce slide. Ce flag évite
     // qu'elle soit rejouée depuis zéro quand /activacion-completa monte sa
     // propre instance juste après (voir instantCheck côté cette page).
+    sessionStorage.removeItem(CODE_PREFILL_KEY)
     sessionStorage.setItem("vb_check_preview_played", "1")
     setLeaving(true)
     setTimeout(() => router.push("/activacion-completa"), CARD_TRANSITION_MS)
@@ -51,6 +68,17 @@ export default function DatosPage() {
 
     if (!codigo.trim() || !nombre.trim() || !apellido.trim() || !email.trim()) {
       setError("Completa todos los datos")
+      return
+    }
+
+    const birthIso = toIsoBirthDate(birth.dia, birth.mes, birth.anio)
+    if (!birthIso) {
+      setError("Revisa tu fecha de nacimiento")
+      return
+    }
+    const minor = isMinorBirthDate(birthIso)
+    if (minor && (guardianNombre.trim().length < 2 || !EMAIL_RE.test(guardianEmail.trim()))) {
+      setError("Completa los datos del adulto responsable")
       return
     }
 
@@ -69,7 +97,16 @@ export default function DatosPage() {
       const activateRes = await fetch("/api/activate_code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo, nombre: nombreCompleto, email, aceptaTerminos }),
+        body: JSON.stringify({
+          codigo,
+          nombre: nombreCompleto,
+          email,
+          aceptaTerminos,
+          fechaNacimiento: birthIso,
+          // Seulement si la date indique un mineur : sinon aucun champ adulte
+          // n'est envoyé (ni même visible).
+          ...(minor ? { guardianNombre: guardianNombre.trim(), guardianEmail: guardianEmail.trim() } : {}),
+        }),
       })
 
       let activateData: any = null
@@ -180,6 +217,12 @@ console.log("activateData.error:", activateData?.error)
               nombre={nombre}
               apellido={apellido}
               email={email}
+              birth={birth}
+              onBirthChange={setBirth}
+              guardianNombre={guardianNombre}
+              guardianEmail={guardianEmail}
+              onGuardianNombreChange={setGuardianNombre}
+              onGuardianEmailChange={setGuardianEmail}
               aceptaTerminos={aceptaTerminos}
               error={error}
               loading={loading}
@@ -220,6 +263,14 @@ type DatosCardBodyProps = {
   nombre: string
   apellido: string
   email: string
+  // Optionnels : ActivarWelcome monte cette carte en aperçu statique, sans
+  // aucun de ces champs en état.
+  birth?: BirthParts
+  onBirthChange?: (value: BirthParts) => void
+  guardianNombre?: string
+  guardianEmail?: string
+  onGuardianNombreChange?: (value: string) => void
+  onGuardianEmailChange?: (value: string) => void
   aceptaTerminos: boolean
   error: string
   loading: boolean
@@ -237,6 +288,12 @@ export function DatosCardBody({
   nombre,
   apellido,
   email,
+  birth = EMPTY_BIRTH,
+  onBirthChange = NOOP_CHANGE,
+  guardianNombre = "",
+  guardianEmail = "",
+  onGuardianNombreChange = NOOP_CHANGE,
+  onGuardianEmailChange = NOOP_CHANGE,
   aceptaTerminos,
   error,
   loading,
@@ -253,7 +310,13 @@ export function DatosCardBody({
   // styles inline (btnActive/btnDisabled) portent chacun leur propre couleur
   // et l'emportent sur .vb-btn-primary:disabled (opacity), qu'on neutralise
   // donc explicitement dans les deux variantes ci-dessous.
-  const formComplete = isFormComplete(codigo, nombre, apellido, email, aceptaTerminos)
+  const birthIso = toIsoBirthDate(birth.dia, birth.mes, birth.anio)
+  // Le bloc "adulto responsable" n'existe que si la date saisie, complète et
+  // valide, indique un mineur — jamais affiché (ni exigé) autrement.
+  const isMinor = birthIso !== null && isMinorBirthDate(birthIso)
+  const birthInvalid =
+    birth.anio.length === 4 && birth.dia !== "" && birth.mes !== "" && birthIso === null
+  const formComplete = isFormComplete(codigo, nombre, apellido, email, aceptaTerminos, birthIso !== null, isMinor, guardianNombre, guardianEmail)
   const ctaEnabled = formComplete && !loading && !disabled
 
   return (
@@ -299,6 +362,36 @@ export function DatosCardBody({
           style={input}
         />
 
+        {/* FECHA DE NACIMIENTO — sans mention d'âge minimum. Seule une date
+            indiquant un mineur fait apparaître le bloc "adulto" ci-dessous. */}
+        <p style={dateLabel}>Fecha de nacimiento</p>
+        <BirthInput value={birth} onChange={onBirthChange} invalid={birthInvalid} disabled={disabled} />
+        {birthInvalid && <p style={dateError}>Esa fecha no existe. Revísala.</p>}
+
+        {isMinor && (
+          <div style={guardianBox}>
+            <p style={guardianTitle}>Con el visto bueno de un adulto</p>
+            <p style={guardianText}>Escribe los datos de tu mamá, papá o tutor/a.</p>
+            <input
+              value={guardianNombre}
+              onChange={(e) => onGuardianNombreChange(e.target.value)}
+              placeholder="Nombre del adulto"
+              autoComplete="off"
+              disabled={disabled}
+              style={input}
+            />
+            <input
+              value={guardianEmail}
+              onChange={(e) => onGuardianEmailChange(e.target.value)}
+              placeholder="Email del adulto"
+              type="email"
+              autoComplete="off"
+              disabled={disabled}
+              style={{ ...input, marginBottom: 0 }}
+            />
+          </div>
+        )}
+
         {/* REASSURANCE */}
         <p style={included}>Tu experiencia ya está incluida</p>
 
@@ -314,7 +407,9 @@ export function DatosCardBody({
             style={consentCheckbox}
           />
           <span>
-            He leído y acepto los{" "}
+            {isMinor
+              ? "Soy su mamá, papá o tutor/a, autorizo su participación y acepto los "
+              : "He leído y acepto los "}
             <a href={LEGAL_TERMS_PATH} target="_blank" rel="noreferrer" style={consentLink}>
               Términos y Condiciones
             </a>{" "}
@@ -322,6 +417,7 @@ export function DatosCardBody({
             <a href={LEGAL_PRIVACY_PATH} target="_blank" rel="noreferrer" style={consentLink}>
               Política de Tratamiento de Datos
             </a>
+            {isMinor ? " en su nombre" : ""}
           </span>
         </label>
 
@@ -354,6 +450,7 @@ export function DatosCardBody({
 /* ============================= */
 
 const CODE_PREFIX = "VIVA-"
+const CODE_PREFILL_KEY = "vb_codigo_prefill"
 
 // Format réel généré au checkout (site vitrine, generateActivationCode.ts) :
 // "VIVA" + 8 caractères — affiché ici en "VIVA-XXXX-XXXX" (juste pour la
@@ -469,17 +566,78 @@ function CodigoInput({
   )
 }
 
-// Habilita el CTA solo cuando los 4 campos obligatorios están completos.
+// Fecha de nacimiento en 3 champs numériques JJ / MM / AAAA : le passage au
+// champ suivant est automatique dès qu'un champ est plein.
+function BirthInput({
+  value,
+  onChange,
+  invalid,
+  disabled,
+}: {
+  value: BirthParts
+  onChange: (value: BirthParts) => void
+  invalid: boolean
+  disabled?: boolean
+}) {
+  const mesRef = useRef<HTMLInputElement>(null)
+  const anioRef = useRef<HTMLInputElement>(null)
+
+  const field = (key: keyof BirthParts, max: number, placeholder: string, next?: React.RefObject<HTMLInputElement | null>) => (
+    <input
+      ref={key === "mes" ? mesRef : key === "anio" ? anioRef : undefined}
+      value={value[key]}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, "").slice(0, max)
+        onChange({ ...value, [key]: digits })
+        if (digits.length === max && next?.current) next.current.focus()
+      }}
+      placeholder={placeholder}
+      inputMode="numeric"
+      autoComplete={key === "dia" ? "bday-day" : key === "mes" ? "bday-month" : "bday-year"}
+      aria-label={key === "dia" ? "Día" : key === "mes" ? "Mes" : "Año"}
+      disabled={disabled}
+      style={{
+        ...input,
+        marginBottom: 0,
+        textAlign: "center",
+        minWidth: 0,
+        ...(invalid ? { border: "1px solid #d92d20" } : {}),
+      }}
+    />
+  )
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.6fr", gap: 10, marginBottom: 12 }}>
+      {field("dia", 2, "DD", mesRef)}
+      {field("mes", 2, "MM", anioRef)}
+      {field("anio", 4, "AAAA")}
+    </div>
+  )
+}
+
+// Habilita el CTA solo cuando los campos obligatorios están completos (y, si
+// la fecha indica un menor, los datos del adulto responsable).
 // Para nombre/apellido, alcanza con una valeur réelle (pas de longueur
 // minimale arbitraire) : la contrainte forte porte sur le code et l'email.
-function isFormComplete(codigo: string, nombre: string, apellido: string, email: string, aceptaTerminos: boolean) {
+function isFormComplete(
+  codigo: string,
+  nombre: string,
+  apellido: string,
+  email: string,
+  aceptaTerminos: boolean,
+  birthValid: boolean,
+  isMinor: boolean,
+  guardianNombre: string,
+  guardianEmail: string
+) {
   const codeChars = codigo.replace(/[^A-Z0-9]/g, "")
   const codeComplete = codeChars.length >= 12 // "VIVA" + 8 caracteres
   const nombreComplete = nombre.trim().length > 0
   const apellidoComplete = apellido.trim().length > 0
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const emailValid = EMAIL_RE.test(email.trim())
+  const guardianComplete = !isMinor || (guardianNombre.trim().length >= 2 && EMAIL_RE.test(guardianEmail.trim()))
 
-  return codeComplete && nombreComplete && apellidoComplete && emailValid && aceptaTerminos
+  return codeComplete && nombreComplete && apellidoComplete && emailValid && birthValid && guardianComplete && aceptaTerminos
 }
 
 function mapError(code: string) {
@@ -498,6 +656,14 @@ function mapError(code: string) {
       return "Completa todos los datos"
     case "CONSENT_REQUIRED":
       return "Debes aceptar los Términos y la Política de Datos"
+    case "INVALID_BIRTHDATE":
+      return "Revisa tu fecha de nacimiento"
+    case "GUARDIAN_REQUIRED":
+      return "Completa los datos del adulto responsable"
+    case "INVALID_GUARDIAN_EMAIL":
+      return "El email del adulto no es válido"
+    case "GUARDIAN_SAME_EMAIL":
+      return "El email del adulto debe ser distinto al tuyo"
     case "INCONSISTENT_STATE":
       return "Hubo un problema con el código. Escríbenos."
     case "EMAIL_MISMATCH":
@@ -645,6 +811,41 @@ const inputHalf: React.CSSProperties = {
   flex: 1,
   minWidth: 0,
   marginBottom: 0,
+}
+
+const dateLabel: React.CSSProperties = {
+  fontSize: 13,
+  opacity: 0.7,
+  textAlign: "left",
+  margin: "4px 0 6px",
+}
+
+const dateError: React.CSSProperties = {
+  color: "#d92d20",
+  fontSize: 12.5,
+  textAlign: "left",
+  margin: "-4px 0 12px",
+}
+
+const guardianBox: React.CSSProperties = {
+  textAlign: "left",
+  borderTop: "1px solid rgba(0,0,0,0.08)",
+  paddingTop: 14,
+  marginTop: 4,
+  marginBottom: 6,
+}
+
+const guardianTitle: React.CSSProperties = {
+  fontSize: 14,
+  fontWeight: 600,
+  margin: "0 0 2px",
+}
+
+const guardianText: React.CSSProperties = {
+  fontSize: 12.5,
+  opacity: 0.65,
+  margin: "0 0 10px",
+  lineHeight: 1.4,
 }
 
 const errorText = {

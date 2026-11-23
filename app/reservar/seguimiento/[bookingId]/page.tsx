@@ -1,9 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { useRouter, useParams } from "next/navigation"
+import { useRouter, useParams, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import Script from "next/script"
+import { ChevronRight, Lock, Loader2 } from "lucide-react"
 import BookingTimeline, { BookingStatus } from "@/components/ui/BookingTimeline"
 import DynamicStatusBlock, { StatusAction } from "@/components/ui/DynamicStatusBlock"
 import BrandRibbon from "@/components/ui/BrandRibbon"
@@ -14,9 +15,182 @@ import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import { buildCalendarLink } from "@/lib/utils/calendarLink"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 import { formatApproxHour } from "@/lib/utils/formatApproxHour"
+import { formatPrice } from "@/lib/utils/formatPrice"
 import { getWhatsAppLink } from "@/lib/constants/contact"
+import { GUARDIAN_RESEND_COOLDOWN_MINUTES } from "@/lib/constants/guardian"
 import { Booking } from "@/lib/data/types/booking"
 import { Experience } from "@/lib/data/types"
+
+declare global {
+  interface Window {
+    WidgetCheckout?: new (config: {
+      currency: string
+      amountInCents: number
+      reference: string
+      publicKey: string
+      redirectUrl: string
+      signature: { integrity: string }
+    }) => { open: (callback: (result: { transaction?: { id: string } }) => void) => void }
+  }
+}
+
+// Carte de paiement du supplément "personas extra" — affichée uniquement une
+// fois la reserva confirmada (jamais avant, voir décision produit) et tant
+// que le supplément n'est pas encore payé. Widget Wompi identique à celui du
+// site vitrine (repo séparé, voir Web Site\vivabox\...\checkout\[slug]\pago\page.tsx).
+function ExtraPeoplePaymentCard({
+  extraPeople,
+  extraAmount,
+  paid,
+  widgetReady,
+  loading,
+  error,
+  onPay,
+}: {
+  extraPeople: number
+  extraAmount: number
+  paid: boolean
+  widgetReady: boolean
+  loading: boolean
+  error: string | null
+  onPay: () => void
+}) {
+  return (
+    <div style={paymentCard}>
+      <div style={paymentCardHeader}>
+        <span style={paymentCardLabel}>
+          {extraPeople} persona{extraPeople > 1 ? "s" : ""} extra
+        </span>
+        {paid && <span style={paymentPaidBadge}>Pagado</span>}
+      </div>
+
+      {paid ? (
+        <p style={paymentCardText}>Ya pagaste el suplemento de ${formatPrice(extraAmount)}. Todo listo.</p>
+      ) : (
+        <>
+          <p style={paymentCardText}>
+            Falta pagar ${formatPrice(extraAmount)} para confirmar el cupo de las personas extra.
+          </p>
+          <button
+            onClick={onPay}
+            disabled={loading || !widgetReady}
+            className="vb-btn-primary"
+            style={{ ...paymentCardBtn, opacity: loading || !widgetReady ? 0.6 : 1 }}
+          >
+            {loading ? (
+              <>
+                Procesando...
+                <Loader2 size={16} strokeWidth={2} className="animate-spin" />
+              </>
+            ) : (
+              <>
+                Pagar ${formatPrice(extraAmount)}
+                <Lock size={16} strokeWidth={2} />
+              </>
+            )}
+          </button>
+          {error && <p style={paymentCardError}>{error}</p>}
+        </>
+      )}
+    </div>
+  )
+}
+
+// Réservation d'un bénéficiaire mineur en attente de l'adulte responsable
+// (bookings.status = 'pending_guardian'). Remplace la timeline : tant que
+// l'adulte n'a pas confirmé, rien n'avance côté lugar. Le lien expire (voir
+// GUARDIAN_LINK_HOURS) ; renvoi possible, avec correction de l'email.
+function GuardianPendingCard({
+  guardian,
+  expiresAt,
+  lastSentAt,
+  onResend,
+}: {
+  guardian: { name: string; emailMasked: string } | null
+  expiresAt: string | null
+  lastSentAt: string | null
+  onResend: (email?: string) => Promise<string | null>
+}) {
+  const [editing, setEditing] = useState(false)
+  const [email, setEmail] = useState("")
+  const [sending, setSending] = useState(false)
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+
+  const hoursLeft = expiresAt ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - now) / 3_600_000)) : null
+  const cooldownMs = lastSentAt ? new Date(lastSentAt).getTime() + GUARDIAN_RESEND_COOLDOWN_MINUTES * 60_000 - now : 0
+  const cooling = cooldownMs > 0 && !editing
+
+  async function submit() {
+    if (sending) return
+    setSending(true)
+    setMessage(null)
+    const error = await onResend(editing ? email.trim() : undefined)
+    setSending(false)
+    if (error) {
+      setMessage({ kind: "error", text: error })
+      return
+    }
+    setMessage({ kind: "ok", text: "Listo, enviamos un correo nuevo." })
+    setEditing(false)
+    setEmail("")
+  }
+
+  return (
+    <div style={paymentCard}>
+      <div style={paymentCardHeader}>
+        <span style={paymentCardLabel}>Confirmación del adulto</span>
+      </div>
+
+      <p style={paymentCardText}>
+        Le enviamos un correo a {guardian?.name ? `${guardian.name} (${guardian.emailMasked})` : "tu adulto responsable"}.
+        Tu reserva queda guardada hasta que confirme
+        {hoursLeft !== null ? hoursLeft > 0 ? `; el enlace vence en ${hoursLeft} h.` : "; el enlace está por vencer." : "."}
+      </p>
+
+      {editing && (
+        <input
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Nuevo email del adulto"
+          type="email"
+          autoComplete="off"
+          style={guardianEmailInput}
+        />
+      )}
+
+      <button
+        onClick={submit}
+        disabled={sending || cooling || (editing && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))}
+        className="vb-btn-primary"
+        style={{ ...paymentCardBtn, opacity: sending || cooling ? 0.6 : 1 }}
+      >
+        {sending ? "Enviando..." : editing ? "Enviar a este email" : "Reenviar email"}
+      </button>
+
+      {cooling && (
+        <p style={{ ...paymentCardText, fontSize: 12, margin: "8px 0 0" }}>
+          Puedes reenviarlo en {Math.ceil(cooldownMs / 60_000)} min.
+        </p>
+      )}
+
+      <button onClick={() => { setEditing((v) => !v); setMessage(null) }} style={guardianLinkBtn}>
+        {editing ? "Cancelar" : "Cambiar el email del adulto"}
+      </button>
+
+      {message && (
+        <p style={message.kind === "error" ? paymentCardError : { ...paymentCardText, fontSize: 13, margin: "8px 0 0" }}>
+          {message.text}
+        </p>
+      )}
+    </div>
+  )
+}
 
 // Délai de la mise en scène "requested" → "waiting_provider" (voir l'effet
 // progressReveal plus bas), ancré sur booking.requestedSeenAt.
@@ -210,8 +384,14 @@ export default function SeguimientoPage() {
   // /ayuda puis revienne, ça s'active au même instant dans tous les cas.
   const [progressReveal, setProgressReveal] = useState(false)
 
+  // Paiement du supplément "personas extra" — voir ExtraPeoplePaymentCard.
+  const [widgetReady, setWidgetReady] = useState(false)
+  const [payLoading, setPayLoading] = useState(false)
+  const [payError, setPayError] = useState<string | null>(null)
+
   const { setActiveExperience, setHideNav } = useUI()
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   // Masquer/monther la navigation (inchangé)
   useEffect(() => {
@@ -257,9 +437,131 @@ export default function SeguimientoPage() {
     fetchBooking().finally(() => setLoading(false))
   }, [fetchBooking])
 
+  // Confirmation du paiement Wompi — appelée soit depuis le callback
+  // synchrone du widget (carte, pas de redirection), soit depuis l'effet
+  // ci-dessous qui lit ?id=... posé par Wompi lui-même au retour d'un
+  // paiement PSE/Nequi (redirectUrl, voir POST .../pay). Le webhook côté
+  // site vitrine reste la source de vérité ; cet appel ne fait que
+  // rafraîchir l'écran plus vite, voir /api/booking/[bookingId]/verify-payment.
+  const verifyPayment = useCallback((transactionId: string) => {
+    setPayLoading(true)
+    setPayError(null)
+    return fetch(`/api/booking/${bookingId}/verify-payment`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transactionId }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.status === "declined") {
+          setPayError("No pudimos procesar tu pago. Puedes intentarlo de nuevo.")
+        }
+        if (data.success) return fetchBooking()
+      })
+      .catch((err) => {
+        console.error("Error verifying payment:", err)
+        setPayError("No pudimos confirmar tu pago. Puedes intentarlo de nuevo.")
+      })
+      .finally(() => setPayLoading(false))
+  }, [bookingId, fetchBooking])
+
+  // Retour d'un paiement Wompi via redirection (PSE/Nequi) : Wompi ajoute
+  // lui-même ?id=<transactionId> à la redirectUrl qu'on lui a passée (voir
+  // POST .../pay) — jamais posé par cette app pour le flux carte synchrone
+  // (voir handlePaySurplus, qui appelle verifyPayment directement).
+  useEffect(() => {
+    const txId = searchParams.get("id")
+    if (txId) verifyPayment(txId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function handlePaySurplus() {
+    if (payLoading || !widgetReady || !window.WidgetCheckout) return
+
+    setPayLoading(true)
+    setPayError(null)
+
+    try {
+      const res = await fetch(`/api/booking/${bookingId}/pay`, { method: "POST" })
+      const data = await res.json()
+
+      if (!data.success) {
+        setPayError("No pudimos iniciar el pago. Intenta de nuevo o contáctanos.")
+        setPayLoading(false)
+        return
+      }
+
+      const { publicKey, currency, amountInCents, reference, signature, redirectUrl } = data.wompi
+
+      const checkout = new window.WidgetCheckout({
+        currency,
+        amountInCents,
+        reference,
+        publicKey,
+        redirectUrl,
+        signature: { integrity: signature },
+      })
+
+      checkout.open((result) => {
+        // Widget fermé sans compléter (carte abandonnée, etc.) — on reste
+        // sur cette page, extra_payment_status reste "pending".
+        if (!result?.transaction) {
+          setPayLoading(false)
+          return
+        }
+        verifyPayment(result.transaction.id)
+      })
+    } catch (err) {
+      console.error("Error starting payment:", err)
+      setPayError("Error de conexión. Intenta de nuevo.")
+      setPayLoading(false)
+    }
+  }
+
   useEffect(() => {
     if (booking?.status !== "alternative_proposed") setShowRejectOptions(false)
   }, [booking?.status])
+
+  // Tant que l'adulte n'a pas répondu, on relit la réservation régulièrement :
+  // la page passe d'elle-même à "confirmando" (ou "cancelada") dès sa réponse.
+  const guardianWaiting = booking?.guardianStatus === "pending"
+  useEffect(() => {
+    if (!guardianWaiting) return
+    const t = setInterval(() => {
+      fetchBooking()
+    }, 15_000)
+    return () => clearInterval(t)
+  }, [guardianWaiting, fetchBooking])
+
+  async function resendGuardian(email?: string): Promise<string | null> {
+    try {
+      const res = await fetch(`/api/booking/${bookingId}/guardian`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(email ? { email } : {}),
+      })
+      const data = await res.json()
+      if (data.success) {
+        await fetchBooking()
+        return null
+      }
+      switch (data.error) {
+        case "TOO_SOON":
+          return "Espera unos minutos antes de reenviarlo."
+        case "INVALID_GUARDIAN_EMAIL":
+          return "Ese email no es válido."
+        case "GUARDIAN_SAME_EMAIL":
+          return "El email del adulto debe ser distinto al tuyo."
+        case "NOT_PENDING":
+          await fetchBooking()
+          return "Esta solicitud ya no está pendiente."
+        default:
+          return "No pudimos reenviarlo. Intenta de nuevo."
+      }
+    } catch {
+      return "Error de conexión. Intenta de nuevo."
+    }
+  }
 
   // Charger l'expérience complète à partir du snapshot ou de l'experienceId
   useEffect(() => {
@@ -412,7 +714,23 @@ export default function SeguimientoPage() {
     done: null,
   }
 
-  const header = HEADER_COPY[status]
+  // Bénéficiaire mineur : réservation en attente de l'adulte, ou close parce
+  // qu'il a refusé / n'a pas répondu à temps (status "rejected" côté timeline,
+  // mais avec un texte qui dit la vraie raison).
+  const guardianPending = booking.guardianStatus === "pending"
+  const guardianClosed = status === "rejected" && (booking.guardianStatus === "declined" || booking.guardianStatus === "expired")
+  const guardianFirst = booking.guardian?.name?.split(" ")[0] || "tu adulto responsable"
+
+  const header = guardianPending
+    ? {
+        title: "Falta la confirmación de un adulto",
+        subtitle: `Necesitamos que ${guardianFirst} confirme tu solicitud para poder coordinar con el lugar.`,
+      }
+    : guardianClosed
+      ? booking.guardianStatus === "declined"
+        ? { title: "Esta solicitud no fue autorizada", subtitle: `${guardianFirst} no autorizó esta reserva. Tu código sigue activo: puedes elegir otra experiencia.` }
+        : { title: "La solicitud venció", subtitle: `${guardianFirst} no alcanzó a confirmar a tiempo. Tu código sigue activo: puedes volver a elegir.` }
+      : HEADER_COPY[status]
   const calendarLink = status === "confirmed" ? buildCalendarLink(booking.date, booking.time, exp.title) : ""
   // Affichage seulement : jamais l'ISO brut ("2026-08-26") dans la carte —
   // buildCalendarLink ci-dessus continue de recevoir booking.date tel quel.
@@ -422,6 +740,11 @@ export default function SeguimientoPage() {
 
   return (
     <div style={{ background: "#FAF8F5", minHeight: "100vh" }}>
+      <Script
+        src="https://checkout.wompi.co/widget.js"
+        strategy="afterInteractive"
+        onLoad={() => setWidgetReady(true)}
+      />
       <BrandRibbon />
       <div style={{ padding: "16px 16px 120px" }}>
         <h1 style={{ marginTop: 0, marginBottom: 4, fontSize: 24, fontWeight: 600 }}>
@@ -450,7 +773,7 @@ export default function SeguimientoPage() {
           requestedDates={hideDates ? undefined : booking.requestedDates}
           datesHeading={status === "confirmed" || status === "done" ? "Fecha" : "Fechas propuestas"}
           category={exp.category}
-          badge={badgeMap[status]}
+          badge={guardianPending ? "Esperando confirmación" : badgeMap[status]}
           onClick={() => {
             if (realExperience) {
               setActiveExperience(realExperience)
@@ -460,14 +783,35 @@ export default function SeguimientoPage() {
         />
       </div>
 
+      {status === "confirmed" && booking.extraPeople > 0 && booking.extraAmount && (
+        <ExtraPeoplePaymentCard
+          extraPeople={booking.extraPeople}
+          extraAmount={booking.extraAmount}
+          paid={booking.extraPaymentStatus === "paid"}
+          widgetReady={widgetReady}
+          loading={payLoading}
+          error={payError}
+          onPay={handlePaySurplus}
+        />
+      )}
+
       <RescheduleHistoryNote history={booking.rescheduleHistory} />
+
+      {guardianPending && (
+        <GuardianPendingCard
+          guardian={booking.guardian}
+          expiresAt={booking.guardianExpiresAt}
+          lastSentAt={booking.guardianLastSentAt}
+          onResend={resendGuardian}
+        />
+      )}
 
       {/* La timeline suit toujours directement la carte expérience, pour
           tous les statuts — c'est elle qui porte l'état de la réservation.
           Pour "alternative_proposed", la proposition et la décision sont
           intégrées dans son étape active via `activeContent` au lieu d'un
           bloc séparé (voir AlternativeProposalStep plus haut). */}
-      <BookingTimeline
+      {!guardianPending && <BookingTimeline
         status={status}
         category={exp.category}
         // Les contrôles de dev ne sont plus nécessaires car les statuts viennent du backend
@@ -494,9 +838,9 @@ export default function SeguimientoPage() {
             )
           ) : undefined
         }
-      />
+      />}
 
-      {status !== "alternative_proposed" && (
+      {!guardianPending && status !== "alternative_proposed" && (
         <div style={{ marginTop: 28 }}>
           <DynamicStatusBlock
             status={status}
@@ -565,6 +909,89 @@ export default function SeguimientoPage() {
 }
 
 /* ---------- STYLES : carte "Nueva fecha" (alternative_proposed) ---------- */
+
+const guardianEmailInput: React.CSSProperties = {
+  width: "100%",
+  padding: "11px 14px",
+  margin: "4px 0 12px",
+  borderRadius: 12,
+  border: "1px solid #ddd",
+  fontSize: 15,
+  boxSizing: "border-box",
+}
+
+const guardianLinkBtn: React.CSSProperties = {
+  display: "block",
+  margin: "12px auto 0",
+  background: "none",
+  border: "none",
+  color: "#777",
+  fontSize: 13,
+  textDecoration: "underline",
+  cursor: "pointer",
+}
+
+const paymentCard: React.CSSProperties = {
+  marginBottom: 18,
+  padding: "18px 20px",
+  borderRadius: 20,
+  background: "#fff",
+  border: "1px solid #ECEAE5",
+}
+
+const paymentCardHeader: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 10,
+  marginBottom: 6,
+}
+
+const paymentCardLabel: React.CSSProperties = {
+  fontSize: 13,
+  fontWeight: 700,
+  letterSpacing: 0.3,
+  textTransform: "uppercase",
+  color: "#8f8f8f",
+}
+
+const paymentPaidBadge: React.CSSProperties = {
+  fontSize: 11,
+  fontWeight: 700,
+  padding: "3px 10px",
+  borderRadius: 999,
+  background: "#E7F5EC",
+  color: "#1E7A3B",
+}
+
+const paymentCardText: React.CSSProperties = {
+  margin: "0 0 12px",
+  fontSize: 14,
+  color: "#444",
+  lineHeight: 1.45,
+}
+
+const paymentCardBtn: React.CSSProperties = {
+  width: "100%",
+  padding: 14,
+  borderRadius: 14,
+  background: "#152F40",
+  color: "#fff",
+  fontSize: 15,
+  fontWeight: 600,
+  border: "none",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+}
+
+const paymentCardError: React.CSSProperties = {
+  marginTop: 10,
+  fontSize: 13,
+  color: "#B42318",
+  textAlign: "center",
+}
 
 const historyBox: React.CSSProperties = {
   marginBottom: 18,
