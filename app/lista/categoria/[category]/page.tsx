@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
+import Image from "next/image"
 import { Experience, Category } from "@/lib/data/types"
 import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import BottomSheet from "@/components/ui/BottomSheet"
@@ -161,7 +162,7 @@ function CategoryCard({ exp, onClick }: { exp: Experience; onClick: () => void }
       marginBottom: 20,
       cursor: "pointer"
     }}>
-      <img src={exp.image} style={{
+      <Image src={exp.image} alt={exp.title} width={120} height={120} sizes="120px" style={{
         width: 120,
         height: 120,
         borderRadius: 14,

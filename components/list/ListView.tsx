@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import { Experience, Category, Format } from "@/lib/data/types"
 import { useUI } from "@/components/ui/UIContext"
+import Image from "next/image"
 import { Heart } from "lucide-react"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { filterExperiences } from "@/lib/product/filterExperiences"
@@ -94,9 +95,12 @@ export default function ListView({
           >
             <div style={{ width: 6, background: categoryColors[exp.category] }} />
 
-            <img
+            <Image
               src={exp.image}
               alt={exp.title}
+              width={150}
+              height={150}
+              sizes="150px"
               style={{ width: 150, height: 150, objectFit: "cover" }}
             />
 
