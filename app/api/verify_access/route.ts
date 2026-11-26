@@ -3,6 +3,8 @@ import { getSupabase } from "@/lib/services/supabase"
 import { normalizeCode } from "@/lib/utils/normalizeCode"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
+import { isHoneyCode } from "@/lib/services/honeyCodes"
+import { raiseAlert } from "@/lib/services/securityAlert"
 import { generateSessionToken, hashSessionToken } from "@/lib/utils/sessionToken"
 import { SESSION_VALIDITY_DAYS } from "@/lib/constants/session"
 
@@ -55,6 +57,12 @@ export async function POST(req: Request) {
     }
 
     if (!activationCode) {
+      // Faux code (piège) : alerte, et même réponse qu'un vrai code non activé
+      // pour ne pas révéler qu'il est faux.
+      if (await isHoneyCode(supabase, normalizedCode)) {
+        await raiseAlert(supabase, req, "honey_code", { target: normalizedCode, note: "verify_access" })
+        return rejected("NOT_ACTIVATED")
+      }
       return rejected("INVALID")
     }
 

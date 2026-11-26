@@ -6,6 +6,8 @@ import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 import { generateSessionToken, hashSessionToken } from "@/lib/utils/sessionToken"
 import { SESSION_VALIDITY_DAYS } from "@/lib/constants/session"
 import { LEGAL_VERSION } from "@/lib/constants/legal"
+import { isHoneyCode } from "@/lib/services/honeyCodes"
+import { raiseAlert } from "@/lib/services/securityAlert"
 import { sendWelcomeEmail } from "@/lib/services/beneficiaryEmail"
 import { sendGuardianActivationEmail } from "@/lib/services/guardianEmail"
 import { parseIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
@@ -65,10 +67,17 @@ export async function POST(req: Request) {
       .select("status")
       .eq("code_normalized", normalizedCode)
       .maybeSingle()
+    // Faux code (piège) : alerte, puis la requête continue comme pour un code
+    // "unused" (mêmes validations, mêmes erreurs de formulaire) pour ne rien
+    // trahir — elle ne peut de toute façon jamais aboutir (voir plus bas).
+    let isHoney = false
     if (!existingCode) {
-      return rejected("INVALID")
-    }
-    if (existingCode.status === "activated") {
+      isHoney = await isHoneyCode(supabase, normalizedCode)
+      if (!isHoney) {
+        return rejected("INVALID")
+      }
+      await raiseAlert(supabase, req, "honey_code", { target: normalizedCode, note: "activate_code" })
+    } else if (existingCode.status === "activated") {
       return rejected("ALREADY_ACTIVATED")
     }
 
@@ -95,6 +104,12 @@ export async function POST(req: Request) {
       if (guardianEmail === email) {
         return NextResponse.json({ success: false, error: "GUARDIAN_SAME_EMAIL" })
       }
+    }
+
+    // Piège : tout le formulaire était valide, mais un faux code ne s'active
+    // jamais. Même réponse qu'un code inconnu.
+    if (isHoney) {
+      return rejected("INVALID")
     }
 
     // Une seule mise à jour conditionnelle, atomique : impossible d'activer
