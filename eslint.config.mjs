@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "scripts/video-pins/**",
     "video-exports/**",
     ".claude/**",
+    "app/demo/**",
   ]),
 ]);
 
