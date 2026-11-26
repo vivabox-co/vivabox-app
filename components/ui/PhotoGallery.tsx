@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
+import Image from "next/image"
 
 type DragState = {
   startX: number
@@ -164,21 +165,29 @@ export default function PhotoGallery({ photos, alt, style, imageStyle, dotsBotto
         }}
       >
         {photos.map((src, i) => (
-          <img
+          // Chaque photo est dans sa propre "diapo" : c'est elle qui garde le
+          // comportement de défilement (largeur 100 %, accroche au centre).
+          // next/image en mode `fill` remplit cette diapo.
+          <div
             key={i}
-            src={src}
-            alt={`${alt} ${i + 1}`}
-            draggable={false}
             style={{
+              position: "relative",
               flex: "0 0 100%",
               width: "100%",
               height: "100%",
-              objectFit: "cover",
               scrollSnapAlign: "center",
               pointerEvents: "none",
-              ...imageStyle,
             }}
-          />
+          >
+            <Image
+              src={src}
+              alt={`${alt} ${i + 1}`}
+              fill
+              sizes="(max-width: 600px) 100vw, 600px"
+              draggable={false}
+              style={{ objectFit: "cover", pointerEvents: "none", ...imageStyle }}
+            />
+          </div>
         ))}
       </div>
 
