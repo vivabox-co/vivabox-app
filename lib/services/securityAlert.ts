@@ -6,7 +6,7 @@ import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 // Alertes de sécurité (pièges "honeytoken") : un événement qu'aucun usage
 // légitime ne peut produire — faux code d'activation tenté, faux endpoint
 // d'admin appelé, secret interne invalide — enregistre une ligne dans
-// security_events (voir docs/sql/security_events.sql) et prévient l'équipe par
+// appben_security_events (voir docs/sql/appben_security_events.sql) et prévient l'équipe par
 // email.
 
 export type SecurityAlertType = "honey_code" | "honey_route" | "bad_internal_secret"
@@ -21,7 +21,7 @@ type AlertDetails = {
 
 // Un scanner peut taper le même piège des centaines de fois : au plus un email
 // par (type, IP) sur cette fenêtre. Toutes les occurrences restent loggées
-// dans security_events, seul l'email est dédoublonné.
+// dans appben_security_events, seul l'email est dédoublonné.
 const EMAIL_DEDUP_WINDOW_MINUTES = 15
 
 const EVENT_LOG_MAX_PER_HOUR = 50
@@ -56,7 +56,7 @@ export async function raiseAlert(
     // reste le console.warn ci-dessus (logs Vercel).
     const shouldLog = await checkRateLimit(supabase, `event:${type}:${ip}`, "security_event", EVENT_LOG_MAX_PER_HOUR, 60)
     if (shouldLog) {
-      const { error: insertError } = await supabase.from("security_events").insert({
+      const { error: insertError } = await supabase.from("appben_security_events").insert({
         event_type: type,
         ip,
         user_agent: userAgent,
@@ -89,7 +89,7 @@ export async function raiseAlert(
         <h2 style="margin:0 0 12px;color:#B00020">Alerta de seguridad Vivabox</h2>
         <p style="margin:0 0 16px;font-size:14px;line-height:1.5">
           Se activó un señuelo. Ningún usuario legítimo debería tocarlo.
-          Un solo correo cada ${EMAIL_DEDUP_WINDOW_MINUTES} min por tipo e IP — el detalle completo está en la tabla security_events.
+          Un solo correo cada ${EMAIL_DEDUP_WINDOW_MINUTES} min por tipo e IP — el detalle completo está en la tabla appben_security_events.
         </p>
         <table cellpadding="0" cellspacing="0" style="font-size:13px;border-collapse:collapse">
           ${rows
