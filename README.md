@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vivabox — app bénéficiaire (appben)
 
-## Getting Started
+Application web (PWA) où le bénéficiaire d'un coffret Vivabox active son code, explore la carte des expériences et réserve. Déployée sur Vercel : https://app.vivabox.com.co.
 
-First, run the development server:
+Stack : Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase, Leaflet, Resend, Wompi.
+
+> Cette version de Next.js a des changements incompatibles avec les versions précédentes : lire `node_modules/next/dist/docs/` avant de modifier les conventions du framework (voir `AGENTS.md`).
+
+## Démarrer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # puis renseigner les valeurs
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Les variables d'environnement sont documentées dans `.env.example` (Supabase, Wompi, Resend, secrets internes). Ne jamais committer `.env.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commandes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement |
+| `npm run build` / `npm start` | Build et serveur de production |
+| `npm run typecheck` | Vérification TypeScript |
+| `npm run lint` | ESLint (0 erreur attendue ; les warnings sont suivis) |
+| `npm test` | Tests unitaires Vitest (`lib/**/*.test.ts`) |
 
-## Learn More
+La CI (GitHub Actions, `.github/workflows/ci.yml`) lance typecheck, lint, tests et build sur chaque push et pull request vers `dev` et `main`.
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `app/` : pages et routes API (`app/api/…`)
+- `components/` : composants UI par domaine (carte, filtres, réservation…)
+- `lib/` : logique métier et utilitaires (âge/majorité, vigencia, formulaires de réservation, téléphone, paiement du supplément, services Supabase/email)
+- `docs/` : SQL de migration (`docs/sql/`) et notes d'analyse
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Écosystème
 
-## Deploy on Vercel
+Cette app partage sa base Supabase et son compte Wompi avec le site vitrine, et reçoit/envoie des événements à `vivabox-operativo` (secret `INTERNAL_API_SECRET`). Les migrations SQL de `docs/sql/` doivent être appliquées à la main sur Supabase.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Dette technique connue
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Les règles React Compiler (`set-state-in-effect`, `refs`, `immutability`) sont en warning dans `eslint.config.mjs` : à traiter écran par écran maintenant que des tests existent.
+- Peu de tests : seule la logique pure de `lib/` est couverte.
+- Gros fichiers à découper : `app/reservar/seguimiento/[bookingId]/page.tsx`, `app/activar/datos/page.tsx`, `app/reservar/fechas/page.tsx`.
