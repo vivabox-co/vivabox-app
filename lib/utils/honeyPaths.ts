@@ -1,9 +1,9 @@
 // Chemins que seuls des scanners ou des attaquants visitent : aucun n'existe
 // dans l'app, aucun utilisateur légitime n'y arrive jamais. Le middleware les
-// réécrit vers /api/honey (voir middleware.ts et app/api/honey/route.ts), qui
+// réécrit vers /api/honey (voir proxy.ts et app/api/honey/route.ts), qui
 // lève l'alerte et répond comme une page introuvable.
 //
-// Pur et sans dépendance : importé par le middleware (runtime edge).
+// Pur et sans dépendance : importé par le proxy (proxy.ts).
 const HONEY_EXACT = new Set([
   "/.env",
   "/.env.local",

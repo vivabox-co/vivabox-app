@@ -169,7 +169,7 @@ function withRenewedCookie(response: NextResponse, sessionToken: string, context
   return response;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 0. Pièges (honeytokens) : chemins de scanners (/.env, /wp-login.php,
