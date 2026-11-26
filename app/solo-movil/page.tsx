@@ -11,6 +11,7 @@ export default function SoloMovilPage() {
   return (
     <div style={container}>
       <div style={card}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
         <img src="/logo/LogoVivaboxSVG.svg" alt="Vivabox" style={logo} />
         <h1 style={title}>Vivabox es solo para celular</h1>
         <p style={text}>

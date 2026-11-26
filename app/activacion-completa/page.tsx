@@ -118,7 +118,10 @@ export function ActivatedCard({
         <IconStep icon={<Compass size={40} />} label="Explorá" sub="Todo lo que podés vivir" />
         <BigArrow />
         <IconStep
-          icon={<img src="/logo/LogoVivaboxSVG.svg" style={{ width: 51 }} alt="Vivabox" />}
+          icon={
+            // eslint-disable-next-line @next/next/no-img-element -- SVG : next/image n'optimise pas les SVG
+            <img src="/logo/LogoVivaboxSVG.svg" style={{ width: 51 }} alt="Vivabox" />
+          }
           label="Elegí"
           sub="Tu experiencia"
           highlight

@@ -110,7 +110,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Logos() {
   return (
     <div style={logos}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
       <img src="/logo/LogoVivaboxSVG.svg" alt="" style={gift} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
       <img src="/logo/VivaboxTextBR.svg" alt="Vivabox" style={wordmark} />
     </div>
   )

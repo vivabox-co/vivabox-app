@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { useUI } from "@/components/ui/UIContext"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { useNextCardMinHeight } from "@/components/ui/useNextCardMinHeight"
@@ -74,11 +75,13 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
       <div style={centerWrap}>
         {partner ? (
           <div style={logoRow}>
-            <img src={partner.logo} alt={partner.name} style={partnerLogo} />
+            <Image src={partner.logo} alt={partner.name} width={640} height={418} style={partnerLogo} />
             <span style={logoCross} aria-hidden="true">×</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
             <img src="/logo/LogoVivaboxSVG.svg" alt="Vivabox" style={partnerRowLogo} />
           </div>
         ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG
           <img
             src="/logo/LogoVivaboxSVG.svg"
             alt="Vivabox"

@@ -193,6 +193,7 @@ console.log("activateData.error:", activateData?.error)
             (opacité + espace) au moment où la navigation vers cette page suivante
             se produit. Sans ça, il reste affiché jusqu'au bout puis disparaît d'un
             coup au changement de page, ce qui fait "sauter" la carte vers le haut. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- SVG : next/image n'optimise pas les SVG */}
         <img
           src="/logo/LogoVivaboxSVG.svg"
           alt="Vivabox"

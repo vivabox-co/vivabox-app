@@ -75,6 +75,7 @@ export default function AdultoPage() {
       <div style={bgImage} />
       <div style={bgOverlay} />
       <div style={card}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
         <img src="/logo/LogoVivaboxSVG.svg" alt="Vivabox" style={logo} />
 
         {phase === "loading" && <p style={text}>Cargando…</p>}

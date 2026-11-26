@@ -363,6 +363,7 @@ function ActivityChip({ children, active, onClick, icon, color }: { children: Re
       background: active ? color : "#fff",
       color: active ? "#fff" : "#5c4a36",
     }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
       <img src={icon} alt="" width={18} height={18} />
       {children}
     </button>

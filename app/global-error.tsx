@@ -42,6 +42,7 @@ export default function GlobalError({
               textAlign: "center",
             }}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
             <img
               src="/logo/LogoVivaboxSVG.svg"
               alt="Vivabox"

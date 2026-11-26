@@ -52,6 +52,7 @@ function useSafariToolbarFix(ref: React.RefObject<HTMLElement | null>) {
    variante où cette silhouette est blanche pour garder du contraste. */
 function LogoIcon({ size = 20, active = false }: { size?: number; active?: boolean }) {
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG
     <img
       src={active ? "/logo/LogoVivaboxSVG-white.svg" : "/logo/LogoVivaboxSVG.svg"}
       alt="Vivabox"
