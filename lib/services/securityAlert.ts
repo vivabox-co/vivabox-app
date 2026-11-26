@@ -24,6 +24,8 @@ type AlertDetails = {
 // dans security_events, seul l'email est dédoublonné.
 const EMAIL_DEDUP_WINDOW_MINUTES = 15
 
+const EVENT_LOG_MAX_PER_HOUR = 50
+
 const MAX_FIELD_LENGTH = 200
 
 function clean(value: string | null | undefined): string {
@@ -49,17 +51,23 @@ export async function raiseAlert(
 
     console.warn(`SECURITY ALERT: type=${type} ip=${ip} path=${path} target=${target}`)
 
-    const { error: insertError } = await supabase.from("security_events").insert({
-      event_type: type,
-      ip,
-      user_agent: userAgent,
-      path,
-      method: req.method,
-      target,
-      note,
-    })
-    if (insertError) {
-      console.error("SECURITY EVENT INSERT ERROR:", insertError)
+    // Plafond d'écriture : un scanner qui martèle les pièges (milliers de
+    // requêtes) ne doit pas gonfler la table ni charger Supabase. Au-delà, il
+    // reste le console.warn ci-dessus (logs Vercel).
+    const shouldLog = await checkRateLimit(supabase, `event:${type}:${ip}`, "security_event", EVENT_LOG_MAX_PER_HOUR, 60)
+    if (shouldLog) {
+      const { error: insertError } = await supabase.from("security_events").insert({
+        event_type: type,
+        ip,
+        user_agent: userAgent,
+        path,
+        method: req.method,
+        target,
+        note,
+      })
+      if (insertError) {
+        console.error("SECURITY EVENT INSERT ERROR:", insertError)
+      }
     }
 
     const shouldEmail = await checkRateLimit(supabase, `alert:${type}:${ip}`, "security_alert", 1, EMAIL_DEDUP_WINDOW_MINUTES)

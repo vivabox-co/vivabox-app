@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
+import { raiseAlert } from "@/lib/services/securityAlert"
 import { sendBeneficiaryBookingEmail, type BookingEmailKind } from "@/lib/services/beneficiaryEmail"
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -33,6 +34,7 @@ function hasValidSecret(req: NextRequest) {
 // INTERNAL_API_SECRET configuré, la route refuse tout.
 export async function POST(req: NextRequest) {
   if (!hasValidSecret(req)) {
+    await raiseAlert(getSupabase(), req, "bad_internal_secret", { target: "/api/internal/booking-notify" })
     return NextResponse.json({ success: false, error: "UNAUTHORIZED" }, { status: 401 })
   }
 

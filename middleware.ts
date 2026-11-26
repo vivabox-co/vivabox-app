@@ -1,5 +1,6 @@
 import { NextResponse, userAgent } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { isHoneyPath } from '@/lib/utils/honeyPaths';
 
 // Cookie posé quand quelqu'un débloque volontairement l'accès desktop (voir
 // desktopGate ci-dessous) — non httpOnly car DesktopGate.tsx (filet de
@@ -170,6 +171,15 @@ function withRenewedCookie(response: NextResponse, sessionToken: string, context
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // 0. Pièges (honeytokens) : chemins de scanners (/.env, /wp-login.php,
+  //    /api/admin...) réécrits vers /api/honey, qui alerte et répond 404.
+  //    Tout en premier : avant l'exemption des "fichiers" (/.env finit par une
+  //    extension) et avant le gate desktop (qui renverrait un scanner vers
+  //    /solo-movil sans jamais atteindre le piège).
+  if (isHoneyPath(pathname)) {
+    return NextResponse.rewrite(new URL('/api/honey', request.url));
+  }
 
   // 1. Ignorer les fichiers statiques (public/) et internes Next (sauf routes qu'on veut protéger)
   if (
