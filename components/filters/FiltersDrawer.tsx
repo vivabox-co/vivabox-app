@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+import type { IconType } from "@/components/ui/iconType"
 import { useState } from "react"
 import {
   X,
@@ -352,7 +354,7 @@ const sectionBox: React.CSSProperties = {
   gap: 8,
 }
 
-function ActivityChip({ children, active, onClick, icon, iconAlt, color }: any) {
+function ActivityChip({ children, active, onClick, icon, color }: { children: ReactNode; active: boolean; onClick: () => void; icon: string; color: string }) {
   return (
     <button onClick={onClick} style={{
       display: "flex", alignItems: "center", gap: 8,
@@ -367,7 +369,7 @@ function ActivityChip({ children, active, onClick, icon, iconAlt, color }: any) 
   )
 }
 
-function Chip({ children, active, onClick, icon: Icon }: any) {
+function Chip({ children, active, onClick, icon: Icon }: { children: ReactNode; active: boolean; onClick: () => void; icon?: IconType }) {
   return (
     <button onClick={onClick} style={{
       display: "flex", alignItems: "center", gap: 8,
@@ -382,7 +384,7 @@ function Chip({ children, active, onClick, icon: Icon }: any) {
   )
 }
 
-function Footer({ resultCount, activeCount, onReset, onClose }: any) {
+function Footer({ resultCount, activeCount, onReset, onClose }: { resultCount: number; activeCount: number; onReset: () => void; onClose: () => void }) {
   return (
     <div style={footerWrap}>
       {activeCount > 0 && <div style={{ fontSize: 13 }}>Filtros activos: <strong>{activeCount}</strong></div>}

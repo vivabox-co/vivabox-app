@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+import type { IconType } from "@/components/ui/iconType"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -185,7 +187,7 @@ export default function ExperienciaPage() {
 
 /* ---------- UI PARTS ---------- */
 
-function InfoRow({ icon: Icon, value }: any) {
+function InfoRow({ icon: Icon, value }: { icon: IconType; value: ReactNode }) {
   return (
     <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, color: "#555" }}>
       <Icon size={16} strokeWidth={2} />
@@ -194,7 +196,7 @@ function InfoRow({ icon: Icon, value }: any) {
   )
 }
 
-function Section({ title, children }: any) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div style={{ marginBottom: 22 }}>
       <h3 style={{ marginBottom: 10 }}>{title}</h3>
@@ -203,7 +205,7 @@ function Section({ title, children }: any) {
   )
 }
 
-function Bullet({ icon: Icon, children }: any) {
+function Bullet({ icon: Icon, children }: { icon: IconType; children: ReactNode }) {
   return (
     <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6, color: "#555" }}>
       <Icon size={16} style={{ marginTop: 2, flexShrink: 0 }} />

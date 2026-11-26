@@ -18,6 +18,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // comme pour les autres transitions de ce flow (voir app/activar/page.tsx).
 const CARD_TRANSITION_MS = 600
 
+// Réponse JSON des routes d'activation/vérification (forme souple : on lit success/error/data.token).
+type ApiResult = { success?: boolean; error?: string; data?: { token?: string; codigo?: string } } | null
+
 export default function DatosPage() {
   const router = useRouter()
   const { setHideNav } = useUI()
@@ -114,7 +117,7 @@ export default function DatosPage() {
         }),
       })
 
-      let activateData: any = null
+      let activateData: ApiResult = null
       try {
         activateData = await activateRes.json()
       } catch (parseError) {
@@ -145,7 +148,7 @@ console.log("activateData.error:", activateData?.error)
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ codigo, email }),
         })
-        let verifyData: any = null
+        let verifyData: ApiResult = null
         try {
           verifyData = await verifyRes.json()
         } catch (parseError) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import QRCode from "qrcode"
 import { getRegalo, recordRegaloView } from "@/lib/services/regalo"
 import { APP_URL } from "@/lib/constants/site"
@@ -37,7 +38,7 @@ export default async function RegaloPage({ params }: Props) {
         <Logos />
         <h1 style={title}>Esta Vivabox ya fue activada</h1>
         <p style={subtitle}>Si eres tú, entra para elegir tu experiencia.</p>
-        <a href="/activar" style={button}>Ir a mi Vivabox</a>
+        <Link href="/activar" style={button}>Ir a mi Vivabox</Link>
       </Shell>
     )
   }

@@ -157,7 +157,7 @@ export default function PrivacidadPage() {
         <Section title="11. Cambios a esta política">
           <p>
             Podemos actualizar esta política para reflejar cambios en la App o en la
-            normativa aplicable. La fecha de "última actualización" indicada arriba
+            normativa aplicable. La fecha de &quot;última actualización&quot; indicada arriba
             refleja la versión vigente.
           </p>
         </Section>

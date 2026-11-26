@@ -53,6 +53,8 @@ export default function GlobalError({
             <p style={{ fontSize: 15, opacity: 0.65, lineHeight: 1.5, margin: "0 0 28px" }}>
               Vamos a llevarte de nuevo a un lugar seguro.
             </p>
+            {/* Hors arbre de l'app (layout racine cassé) : <Link> indisponible. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/activar"
               style={{

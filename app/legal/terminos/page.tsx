@@ -30,19 +30,19 @@ export default function TerminosPage() {
       <div style={card} className="vb-legal">
         <Section title="1. Quién es Vivabox">
           <p>
-            Esta aplicación de activación (en adelante, "la App") es operada por{" "}
+            Esta aplicación de activación (en adelante, &quot;la App&quot;) es operada por{" "}
             <strong>Vivabox Colombia SAS</strong>, identificada con{" "}
             <strong>NIT 902.043.916-8</strong>, domiciliada en Bogotá, Colombia. En
             este documento nos referimos a Vivabox Colombia SAS simplemente como{" "}
-            <strong>"Vivabox"</strong>.
+            <strong>&quot;Vivabox&quot;</strong>.
           </p>
         </Section>
 
         <Section title="2. Objeto">
           <p>
             Estos Términos y Condiciones regulan el uso de la App por parte de las
-            personas beneficiarias de un regalo Vivabox (en adelante, "el usuario" o
-            "tú"). Al activar tu código e ingresar tus datos, aceptas estos términos
+            personas beneficiarias de un regalo Vivabox (en adelante, &quot;el usuario&quot; o
+            &quot;tú&quot;). Al activar tu código e ingresar tus datos, aceptas estos términos
             en su totalidad. Estos términos complementan, sin reemplazar, los{" "}
             <a href="https://vivabox.com.co/terminos-y-condiciones" target="_blank" rel="noreferrer" style={link}>
               Términos y condiciones generales de compra
@@ -122,8 +122,8 @@ export default function TerminosPage() {
         <Section title="9. Modificaciones">
           <p>
             Vivabox podrá actualizar estos Términos y Condiciones en cualquier
-            momento. Los cambios relevantes se reflejarán en la fecha de "última
-            actualización" indicada arriba, y podrán requerir una nueva aceptación
+            momento. Los cambios relevantes se reflejarán en la fecha de &quot;última
+            actualización&quot; indicada arriba, y podrán requerir una nueva aceptación
             por parte del usuario.
           </p>
         </Section>

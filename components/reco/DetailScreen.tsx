@@ -1,5 +1,6 @@
 'use client'
 
+import type { IconType } from '@/components/ui/iconType'
 import { useRouter } from 'next/navigation'
 import { useUI } from '@/components/ui/UIContext'
 import { categoryColors } from '@/lib/map/categoryColors'
@@ -180,7 +181,7 @@ const cta = {
 
 /* ================= SUB ================= */
 
-function MetaRow({ icon: Icon, text }: any) {
+function MetaRow({ icon: Icon, text }: { icon: IconType; text?: string | null }) {
   if (!text) return null
   return (
     <div style={{ display: 'flex', gap: 8, marginBottom: 6, color: '#444' }}>
@@ -190,7 +191,7 @@ function MetaRow({ icon: Icon, text }: any) {
   )
 }
 
-function Section({ title, text }: any) {
+function Section({ title, text }: { title: string; text?: string | null }) {
   if (!text) return null
   return (
     <div style={{ marginTop: 24 }}>
@@ -200,7 +201,7 @@ function Section({ title, text }: any) {
   )
 }
 
-function ListSection({ title, items }: any) {
+function ListSection({ title, items }: { title: string; items?: string[] | null }) {
   if (!items?.length) return null
   return (
     <div style={{ marginTop: 24 }}>

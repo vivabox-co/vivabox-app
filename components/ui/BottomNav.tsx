@@ -1,5 +1,6 @@
 "use client";
 
+import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -68,7 +69,7 @@ type Item = {
   href?: string;
   label: string;
   Icon: React.ComponentType<{ size?: number; strokeWidth?: number; active?: boolean }>;
-  action?: (router: any, beginRouteTransition: (group?: NavGroup) => void) => void;
+  action?: (router: AppRouterInstance, beginRouteTransition: (group?: NavGroup) => void) => void;
 };
 
 /* 🔹 NAV EXPLORATION */

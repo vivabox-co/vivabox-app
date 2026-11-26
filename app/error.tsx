@@ -22,6 +22,8 @@ export default function ErrorBoundary({
         <img src="/logo/LogoVivaboxSVG.svg" alt="Vivabox" style={logo} />
         <h1 style={title}>Ups, algo no salió como esperábamos</h1>
         <p style={text}>Vamos a llevarte de nuevo a un lugar seguro.</p>
+        {/* Navigation complète volontaire : repart d'un état propre après une erreur. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/activar" style={button}>
           Volver a activar mi Vivabox
         </a>

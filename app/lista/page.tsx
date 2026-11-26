@@ -375,7 +375,7 @@ function getKeyFact(exp: Experience): { icon: typeof Clock; text: string } | nul
   return null
 }
 
-function ExperienceCard({ exp, onClick, popular, isFav, onFav }: any) {
+function ExperienceCard({ exp, onClick, popular, isFav, onFav }: { exp: Experience; onClick: () => void; popular: boolean; isFav: boolean; onFav: () => void }) {
   const keyFact = getKeyFact(exp)
 
   return (

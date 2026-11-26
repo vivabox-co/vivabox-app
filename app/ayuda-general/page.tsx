@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { useEffect, useState } from "react"
 import { MessageCircle, Phone, Download } from "lucide-react"
 import { getWhatsAppLink, WHATSAPP_NUMBER } from "@/lib/constants/contact"
@@ -324,7 +325,7 @@ export default function AyudaGeneralPage() {
 
 /* ---------- UI ---------- */
 
-function Card({ children }: any) {
+function Card({ children }: { children: ReactNode }) {
   return (
     <div
       style={{

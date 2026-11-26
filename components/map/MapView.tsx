@@ -1,5 +1,6 @@
 "use client"
 
+import type { IconType } from "@/components/ui/iconType"
 import {
   MapContainer,
   TileLayer,
@@ -125,7 +126,7 @@ function createUserLocationIcon() {
 
 /* 🎨 Cluster icon */
 function createClusterIcon(color: string) {
-  return (cluster: any) =>
+  return (cluster: { getChildCount(): number }) =>
     L.divIcon({
       html: `<div style="
         background:${color};
@@ -504,7 +505,7 @@ function PopupGallery({
   )
 }
 
-function MetaRow({ icon: Icon, text }: { icon: any; text: string }) {
+function MetaRow({ icon: Icon, text }: { icon: IconType; text: string }) {
   return (
     <div
       style={{

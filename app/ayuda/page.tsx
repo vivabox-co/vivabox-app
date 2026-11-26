@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+import type { IconType } from "@/components/ui/iconType"
 import { useEffect, useState } from "react"
 import { MessageCircle, Phone, CalendarX } from "lucide-react"
 import { getWhatsAppLink, WHATSAPP_NUMBER } from "@/lib/constants/contact"
@@ -262,7 +264,7 @@ export default function AyudaPage() {
 
 /* ---------- UI ---------- */
 
-function Card({ children }: any) {
+function Card({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
@@ -278,7 +280,7 @@ function Card({ children }: any) {
   )
 }
 
-function Row({ icon: Icon, text, iconColor }: any) {
+function Row({ icon: Icon, text, iconColor }: { icon: IconType; text: ReactNode; iconColor?: string }) {
   return (
     <div
       style={{

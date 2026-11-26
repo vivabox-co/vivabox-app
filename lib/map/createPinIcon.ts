@@ -8,9 +8,11 @@ export function createPinIcon(
   title?: string
 ) {
   /* 🧠 Empêche exécution côté serveur */
-  if (typeof window === "undefined") return undefined as any
+  if (typeof window === "undefined") return undefined as unknown as L.DivIcon
 
-  const L = require("leaflet") // ← import dynamique côté client uniquement
+  // require volontaire : leaflet touche à window, import statique impossible côté serveur
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const L = require("leaflet")
   const iconSrc = getActivityIcon(activityKey)
 
   return L.divIcon({

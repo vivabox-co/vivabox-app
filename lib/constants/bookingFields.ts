@@ -173,7 +173,7 @@ function parseNumber(v: unknown, min: number, max: number): number | null {
 // (seulement les sections demandées) ou null si quelque chose manque.
 export function parseGuestDetails(req: BookingRequirements, input: unknown): GuestDetails | null {
   if (!hasAnyRequirement(req)) return null
-  const raw = (input ?? {}) as Record<string, any>
+  const raw = (input ?? {}) as Record<string, unknown>
   const out: GuestDetails = { consentAt: new Date().toISOString() }
 
   if (raw.consent !== true) return null
@@ -185,9 +185,10 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
   }
 
   if (req.companion) {
-    const nombre = str(raw.companion?.nombre, 60)
-    const apellido = str(raw.companion?.apellido, 60)
-    const doc = parseDocument(raw.companion?.document)
+    const companion = (raw.companion ?? {}) as Record<string, unknown>
+    const nombre = str(companion.nombre, 60)
+    const apellido = str(companion.apellido, 60)
+    const doc = parseDocument(companion.document)
     if (!nombre || !apellido || !doc) return null
     out.companion = { nombre, apellido, document: doc }
   }
