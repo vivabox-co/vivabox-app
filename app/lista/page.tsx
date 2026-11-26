@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { Search, Heart, MapPin, Users, Clock, CheckCircle2 } from "lucide-react"
 
 import { Experience, Category, Format, ActivityKey, Temperature } from "@/lib/data/types"
@@ -394,10 +395,13 @@ function ExperienceCard({ exp, onClick, popular, isFav, onFav }: { exp: Experien
         cursor: "pointer",
       }}
     >
-      <div style={{ position: "relative" }}>
-        <img
+      <div style={{ position: "relative", height: 140 }}>
+        <Image
           src={exp.image}
-          style={{ width: "100%", height: 140, objectFit: "cover" }}
+          alt={exp.title}
+          fill
+          sizes="210px"
+          style={{ objectFit: "cover" }}
         />
 
         {popular && (

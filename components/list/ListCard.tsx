@@ -1,6 +1,7 @@
 "use client"
 
 import { Experience } from "@/lib/data/types"
+import Image from "next/image"
 import { Heart } from "lucide-react"
 import { formatDuration } from "@/lib/format/duration"
 
@@ -40,15 +41,13 @@ export default function ListCard({
       }
     >
       {/* IMAGE */}
-      <div style={{ position: "relative" }}>
-        <img
+      <div style={{ position: "relative", height: 180 }}>
+        <Image
           src={exp.image}
           alt={exp.title}
-          style={{
-            width: "100%",
-            height: 180,
-            objectFit: "cover",
-          }}
+          fill
+          sizes="(max-width: 600px) 100vw, 600px"
+          style={{ objectFit: "cover" }}
         />
 
         {/* ❤️ FAVORI */}
