@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { MapPin, Users } from "lucide-react"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { formatLabel } from "@/lib/map/formatLabels"
@@ -108,10 +109,12 @@ export default function ExperienceSummaryCard({
           défaut du flex parent), largeur fixe et réduite pour rester
           horizontale plutôt qu'un long rectangle vertical. */}
       <div style={{ width: 104, position: "relative", flexShrink: 0 }}>
-        <img
+        <Image
           src={safeImage}
           alt={title}
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          fill
+          sizes="104px"
+          style={{ objectFit: "cover" }}
         />
         <div
           style={{

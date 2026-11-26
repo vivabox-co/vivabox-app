@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import { Experience } from "@/lib/data/types"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { MapPin, Clock, Users, Calendar } from "lucide-react"
@@ -29,9 +30,11 @@ export default function ExperienceBookedContent({ exp, date, time, status }: Pro
     <div>
       {/* IMAGE */}
       <div style={heroWrap}>
-        <img
+        <Image
           src={exp.image || "/images/placeholder.jpg"}
           alt={exp.title}
+          fill
+          sizes="(max-width: 600px) 100vw, 600px"
           style={heroImg}
         />
 
