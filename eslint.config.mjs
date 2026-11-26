@@ -18,6 +18,16 @@ const eslintConfig = defineConfig([
     ".claude/**",
     "app/demo/**",
   ]),
+  // Règles React Compiler (eslint-config-next 16.4) : signalent des patterns courants
+  // (lecture de sessionStorage/matchMedia dans un effet, refs en rendu) dont la
+  // réécriture touche des écrans critiques sans tests. En warning jusqu'au lot 4 (tests).
+  {
+    rules: {
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/immutability": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;
