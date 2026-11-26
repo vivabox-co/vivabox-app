@@ -11,6 +11,27 @@ import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 
 export type SecurityAlertType = "honey_code" | "honey_route" | "bad_internal_secret"
 
+// Identifie cette app dans l'email d'alerte (les autres apps Vivabox — site
+// vitrine "web", etc. — utilisent le même format) : sans ça, impossible de
+// savoir laquelle a été touchée.
+export const SECURITY_APP_NAME = "appben"
+
+const TYPE_LABELS: Record<SecurityAlertType, string> = {
+  honey_code: "code appât",
+  honey_route: "route piège",
+  bad_internal_secret: "secret interne invalide",
+}
+
+export type SecurityEnv = "prod" | "preview" | "dev"
+
+export function getSecurityEnv(): SecurityEnv {
+  if (process.env.VERCEL_ENV === "production") return "prod"
+  if (process.env.VERCEL_ENV === "preview") return "preview"
+  return "dev"
+}
+
+const SHORT_ID_LENGTH = 8
+
 type AlertDetails = {
   // Ce qui a été touché : code tenté, chemin appelé... Contenu contrôlé par
   // l'attaquant : toujours tronqué et échappé avant tout affichage.
@@ -54,9 +75,12 @@ export async function raiseAlert(
     // Plafond d'écriture : un scanner qui martèle les pièges (milliers de
     // requêtes) ne doit pas gonfler la table ni charger Supabase. Au-delà, il
     // reste le console.warn ci-dessus (logs Vercel).
+    const eventId = crypto.randomUUID()
+    const env = getSecurityEnv()
     const shouldLog = await checkRateLimit(supabase, `event:${type}:${ip}`, "security_event", EVENT_LOG_MAX_PER_HOUR, 60)
     if (shouldLog) {
       const { error: insertError } = await supabase.from("appben_security_events").insert({
+        id: eventId,
         event_type: type,
         ip,
         user_agent: userAgent,
@@ -74,22 +98,27 @@ export async function raiseAlert(
     if (!shouldEmail) return
 
     const to = process.env.SECURITY_ALERT_EMAIL || REPLY_TO
+    // Email volontairement MINIMAL : app, environnement, type, heure et ID.
+    // L'IP, le user-agent, le chemin et la cible — tout ce que l'attaquant
+    // contrôle — restent dans appben_security_events (retrouver la ligne avec
+    // l'ID), pas dans une boîte mail.
+    const shortId = eventId.slice(0, SHORT_ID_LENGTH)
+    const label = TYPE_LABELS[type] ?? "piège"
+    const tag = env === "prod" ? SECURITY_APP_NAME.toUpperCase() : `${SECURITY_APP_NAME.toUpperCase()}·${env.toUpperCase()}`
     const rows: [string, string][] = [
-      ["Type", type],
-      ["IP", ip],
-      ["Ruta", `${req.method} ${path}`],
-      ...(target ? ([["Objetivo", target]] as [string, string][]) : []),
-      ...(note ? ([["Nota", note]] as [string, string][]) : []),
-      ["User-Agent", userAgent || "(vide)"],
-      ["Hora (Bogotá)", new Date().toLocaleString("es-CO", { timeZone: "America/Bogota" })],
+      ["App", SECURITY_APP_NAME],
+      ["Environnement", env],
+      ["Type", label],
+      ["Heure (Bogotá)", new Date().toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "short", timeStyle: "medium" })],
+      ["ID", shortId],
     ]
 
     const html = `
       <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;max-width:560px">
-        <h2 style="margin:0 0 12px;color:#B00020">Alerta de seguridad Vivabox</h2>
+        <h2 style="margin:0 0 12px;color:#B00020">🚨 Piège déclenché — ${escapeHtml(SECURITY_APP_NAME.toUpperCase())}</h2>
         <p style="margin:0 0 16px;font-size:14px;line-height:1.5">
-          Se activó un señuelo. Ningún usuario legítimo debería tocarlo.
-          Un solo correo cada ${EMAIL_DEDUP_WINDOW_MINUTES} min por tipo e IP — el detalle completo está en la tabla appben_security_events.
+          Détails (IP, user-agent, chemin) dans Supabase → appben_security_events, ligne dont l'id commence par ${escapeHtml(shortId)}.
+          Un seul email toutes les ${EMAIL_DEDUP_WINDOW_MINUTES} min par type et IP.
         </p>
         <table cellpadding="0" cellspacing="0" style="font-size:13px;border-collapse:collapse">
           ${rows
@@ -101,12 +130,12 @@ export async function raiseAlert(
         </table>
       </div>
     `
-    const text = ["Alerta de seguridad Vivabox", "", ...rows.map(([label, value]) => `${label}: ${value}`)].join("\n")
+    const text = [`Piège déclenché — ${SECURITY_APP_NAME.toUpperCase()}`, "", ...rows.map(([name, value]) => `${name}: ${value}`)].join("\n")
 
     const { error: sendError } = await getResend().emails.send({
       from: FROM,
       to,
-      subject: `[ALERTA] Señuelo activado: ${type}`,
+      subject: `🚨 [${tag}] Piège — ${label}`,
       html,
       text,
     })
