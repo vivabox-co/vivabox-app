@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts d'enregistrement vidéo (hors app, non suivis par git):
+    "scripts/video-pins/**",
+    "video-exports/**",
+    ".claude/**",
   ]),
 ]);
 

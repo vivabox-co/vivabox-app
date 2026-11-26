@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# exports vidéo marketing (6+ Go) et leurs scripts d'enregistrement
+/video-exports/
+/scripts/video-pins/
