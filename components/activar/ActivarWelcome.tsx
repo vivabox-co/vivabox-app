@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useUI } from "@/components/ui/UIContext"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { useNextCardMinHeight } from "@/components/ui/useNextCardMinHeight"
-import { DatosCardBody } from "@/app/activar/datos/page"
+import { DatosCardBody } from "@/app/activar/datos/_components/DatosCardBody"
 import type { Partner } from "@/lib/constants/partners"
 
 const CARD_TRANSITION_MS = 500
