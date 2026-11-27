@@ -3,6 +3,7 @@ import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { formatApproxHour } from "@/lib/utils/formatApproxHour"
+import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import type { Experience } from "@/lib/data/types"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
@@ -122,9 +123,17 @@ export async function GET(
     const timeMatch = booking.message?.match(/Horario:\s*([^·]+)/)
     const rawTime = timeMatch ? timeMatch[1].trim() : ""
     const rawHourMatch = rawTime.match(/\(~(\d{1,2}:\d{2})\)/)
-    const displayTime = rawHourMatch
+    const legacyDisplayTime = rawHourMatch
       ? `${rawTime.replace(/\s*\(~\d{1,2}:\d{2}\)/, "").trim()} · alrededor de las ${formatApproxHour(rawHourMatch[1])}`
       : rawTime
+    // Une fois la date arrêtée (confirmed/completed), seul l'horaire de CETTE
+    // date compte — pas la liste des créneaux proposés au départ. Tant que la
+    // demande est ouverte, on garde l'affichage historique (toutes les
+    // options). Même fonction que l'email de confirmation.
+    const displayTime =
+      booking.status === "confirmed" || booking.status === "completed"
+        ? resolveSlotDisplay(booking.message, booking.requested_date)
+        : legacyDisplayTime
 
     const proposedMomentLabel = booking.proposed_moment ? (MOMENT_LABEL[booking.proposed_moment] ?? booking.proposed_moment) : null
 

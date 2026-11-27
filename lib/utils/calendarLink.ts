@@ -8,7 +8,15 @@ function pad(n: number): string {
 // booking.time est du texte libre ("Mañana", "Tarde (~14:00)"...) reconstruit
 // depuis `message` côté API (voir /api/booking/[bookingId]) — pas d'heure
 // garantie, donc on retombe sur un créneau par défaut par moment du jour.
-function guessStartHour(time: string): { hour: number; minute: number } {
+export function guessStartHour(time: string): { hour: number; minute: number } {
+  const twelveHour = time.match(/(\d{1,2}):(\d{2})\s*([ap])\.?\s*m\.?/i)
+  if (twelveHour) {
+    // Les horaires affichés sont en 12h ("5:00 p. m.") : sans conversion, un
+    // rendez-vous à 17h partait dans le calendrier à 5h du matin.
+    let hour = Number(twelveHour[1]) % 12
+    if (twelveHour[3].toLowerCase() === "p") hour += 12
+    return { hour, minute: Number(twelveHour[2]) }
+  }
   const explicit = time.match(/(\d{1,2}):(\d{2})/)
   if (explicit) {
     return { hour: Number(explicit[1]), minute: Number(explicit[2]) }

@@ -4,11 +4,11 @@ import {
   FROM,
   REPLY_TO,
   firstName,
-  formatDateEs,
   renderHtml,
   renderText,
   type Content,
 } from "./beneficiaryEmail"
+import { formatDateEs } from "@/lib/utils/formatDateEs"
 import { loadPublishedExperiences } from "./experienceCatalog"
 import { APP_URL } from "@/lib/constants/site"
 import { isValidEmail } from "@/lib/utils/isValidEmail"

@@ -4,6 +4,8 @@ import { APP_URL } from "@/lib/constants/site"
 import { whatsappLink } from "@/lib/constants/whatsapp"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { formatApproxHour } from "@/lib/utils/formatApproxHour"
+import { formatDateEs } from "@/lib/utils/formatDateEs"
+import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
 import { loadPublishedExperiences } from "./experienceCatalog"
 import { maskCode } from "@/lib/utils/maskCode"
@@ -36,32 +38,11 @@ export function firstName(fullName: string) {
   return fullName.trim().split(/\s+/)[0] || ""
 }
 
-export function formatDateEs(dateStr: string | null): string {
-  if (!dateStr) return ""
-  const d = new Date(`${dateStr}T00:00:00`)
-  if (isNaN(d.getTime())) return dateStr
-  return d.toLocaleDateString("es-CO", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "America/Bogota",
-  })
-}
-
 // Le créneau est replié dans `message` (pas de colonne dédiée — voir
-// POST /api/booking) sous la forme "Horario: <label> (~HH:MM)". Même
-// reformulation qu'app/api/booking/[bookingId]/route.ts (GET) : l'heure
-// saisie par l'équipe n'est jamais exacte, donc "alrededor de las" + heure
-// arrondie plutôt que montrée telle quelle.
-function extractHorario(message: string | null): string {
-  const timeMatch = message?.match(/Horario:\s*([^·]+)/)
-  const rawTime = timeMatch ? timeMatch[1].trim() : ""
-  const rawHourMatch = rawTime.match(/\(~(\d{1,2}:\d{2})\)/)
-  if (!rawHourMatch) return rawTime
-  const approx = formatApproxHour(rawHourMatch[1])
-  const label = rawTime.replace(/\s*\(~\d{1,2}:\d{2}\)/, "").trim()
-  return approx ? `${label} · alrededor de las ${approx}` : label
+// POST /api/booking) ; resolveSlotDisplay() (lib/utils/bookingSlot.ts) en
+// extrait l'horaire de LA date donnée, et seulement de celle-là.
+function extractHorario(message: string | null, isoDate: string | null): string {
+  return resolveSlotDisplay(message, isoDate)
 }
 
 export function renderHtml(greeting: string, content: Content) {
@@ -170,7 +151,7 @@ export async function sendWelcomeEmail({ name, email, code }: WelcomeParams): Pr
 
 export type BookingEmailKind = "booking_received" | "confirmed" | "alternative_proposed" | "dates_unavailable"
 
-type BookingRow = {
+export type BookingRow = {
   id: string
   activation_code_id: string
   experience_code: string
@@ -197,7 +178,7 @@ function matchesKind(kind: BookingEmailKind, status: string): boolean {
   return true // booking_received : n'importe quel statut juste après création
 }
 
-function buildContent(kind: BookingEmailKind, booking: BookingRow, experienceTitle: string, providerName: string): Content {
+export function buildContent(kind: BookingEmailKind, booking: BookingRow, experienceTitle: string, providerName: string): Content {
   const trackingUrl = `${APP_URL}/reservar/seguimiento/${booking.id}`
 
   if (kind === "booking_received") {
@@ -221,7 +202,7 @@ function buildContent(kind: BookingEmailKind, booking: BookingRow, experienceTit
   }
 
   if (kind === "confirmed") {
-    const horario = extractHorario(booking.message)
+    const horario = extractHorario(booking.message, booking.requested_date)
     const rows: [string, string][] = [
       ["Experiencia", experienceTitle],
       ["Fecha", formatDateEs(booking.requested_date)],
