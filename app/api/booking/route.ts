@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
+import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 import { sendBeneficiaryBookingEmail } from "@/lib/services/beneficiaryEmail"
 import { sendGuardianBookingRequestEmail } from "@/lib/services/guardianEmail"
 import { newGuardianLink } from "@/lib/services/guardian"
@@ -21,6 +22,13 @@ export async function POST(req: NextRequest) {
                   || req.cookies.get('vb_session')?.value;
     if (!token) {
       return NextResponse.json({ success: false, error: "NO_TOKEN" }, { status: 401 });
+    }
+
+    // Une vraie personne crée très peu de réservations : 20/heure par IP
+    // bloque un script qui spammerait l'équipe d'emails/demandes.
+    const bookingAllowed = await checkRateLimit(getSupabase(), `ip:${getClientIp(req)}`, "booking_create", 20, 60)
+    if (!bookingAllowed) {
+      return NextResponse.json({ success: false, error: "TOO_MANY_ATTEMPTS" }, { status: 429 });
     }
 
     const experienceCode = typeof body.experienciaId === "string" ? body.experienciaId.trim() : ""

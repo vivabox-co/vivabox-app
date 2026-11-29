@@ -36,9 +36,9 @@ export async function POST(req: Request) {
     }
 
     const [ipAllowed, codeAllowed, globalAllowed] = await Promise.all([
-      checkRateLimit(supabase, `ip:${ip}`, "verify", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES),
-      checkRateLimit(supabase, `code:${normalizedCode}`, "verify", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES),
-      checkRateLimit(supabase, "global", "verify", GLOBAL_RATE_LIMIT_MAX_ATTEMPTS, GLOBAL_RATE_LIMIT_WINDOW_MINUTES),
+      checkRateLimit(supabase, `ip:${ip}`, "verify", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES, { failClosed: true }),
+      checkRateLimit(supabase, `code:${normalizedCode}`, "verify", RATE_LIMIT_MAX_ATTEMPTS, RATE_LIMIT_WINDOW_MINUTES, { failClosed: true }),
+      checkRateLimit(supabase, "global", "verify", GLOBAL_RATE_LIMIT_MAX_ATTEMPTS, GLOBAL_RATE_LIMIT_WINDOW_MINUTES, { failClosed: true }),
     ])
 
     if (!ipAllowed || !codeAllowed || !globalAllowed) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
 import { fetchWompiTransaction, getWompiPublicKey } from "@/lib/services/wompi"
 import { buildSurplusReference } from "@/lib/utils/bookingSurplusReference"
+import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 
 // Appelée depuis /reservar/seguimiento juste après le Widget Wompi (retour
 // synchrone du callback .open(), ou redirection ?id=... pour PSE/Nequi) —
@@ -16,6 +17,14 @@ export async function POST(
 ) {
   try {
     const { bookingId } = await params
+
+    // Chaque appel interroge l'API Wompi : on borne par IP pour qu'un client
+    // ne puisse pas s'en servir comme relais ni saturer notre quota.
+    const allowed = await checkRateLimit(getSupabase(), `ip:${getClientIp(req)}`, "verify_payment", 20, 15)
+    if (!allowed) {
+      return NextResponse.json({ success: false, error: "TOO_MANY_ATTEMPTS" }, { status: 429 })
+    }
+
     const body = await req.json().catch(() => ({}))
     const transactionId = typeof body.transactionId === "string" ? body.transactionId : ""
 
