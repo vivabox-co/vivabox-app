@@ -7,6 +7,7 @@ import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import type { Experience } from "@/lib/data/types"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
+import { safeEqualSecret } from "@/lib/utils/secretCompare"
 
 // bookings.status (Supabase) → BookingStatus attendu par le front
 // (components/ui/BookingTimeline.tsx). "waiting_provider" et
@@ -275,7 +276,7 @@ export async function PATCH(
 ) {
   try {
     const adminKey = req.headers.get('x-admin-key');
-    if (!adminKey || adminKey !== process.env.ADMIN_API_KEY) {
+    if (!safeEqualSecret(adminKey, process.env.ADMIN_API_KEY)) {
       await raiseAlert(getSupabase(), req, "bad_internal_secret", { target: "PATCH /api/booking/[bookingId]" });
       return NextResponse.json({ success: false, error: "UNAUTHORIZED" }, { status: 401 });
     }

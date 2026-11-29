@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
+import { safeEqualSecret } from "@/lib/utils/secretCompare"
 
 // Rien ne faisait jamais passer une réservation confirmée à "completed" —
 // ça restait un statut purement manuel (édité à la main dans Supabase), donc
@@ -13,7 +14,11 @@ import { raiseAlert } from "@/lib/services/securityAlert"
 export async function GET(req: NextRequest) {
   try {
     const authHeader = req.headers.get('authorization')
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    // Sans CRON_SECRET configuré, safeEqualSecret refuse tout (au lieu
+    // d'accepter "Bearer undefined").
+    const cronSecret = process.env.CRON_SECRET
+    const bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
+    if (!safeEqualSecret(bearer, cronSecret)) {
       await raiseAlert(getSupabase(), req, "bad_internal_secret", { target: "/api/cron/complete-bookings" })
       return NextResponse.json({ success: false, error: "UNAUTHORIZED" }, { status: 401 });
     }
