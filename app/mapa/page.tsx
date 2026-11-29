@@ -23,6 +23,7 @@ import FiltersDrawer from "@/components/filters/FiltersDrawer"
 import { useUI, usePageReady } from "@/components/ui/UIContext"
 
 import RecoOverlay from "@/components/reco/RecoOverlay"
+import NovedadesOverlay from "@/components/novedades/NovedadesOverlay"
 import CategoryLegend from "../../components/map/CategoryLegend"
 import LogoQuizButton from "@/components/ui/LogoQuizButton"
 import InstallAppCard from "@/components/ui/InstallAppCard"
@@ -315,6 +316,12 @@ export default function MapaPage() {
       <RecoOverlay
         open={recoOpen}
         onClose={() => setRecoOpen(false)}
+      />
+
+      {/* ================= NUEVAS EXPERIENCIAS (une seule fois) ================= */}
+      <NovedadesOverlay
+        experiences={experiences}
+        ready={!loadingExperiences && mapTilesReady}
       />
 
       {/* ================= INSTALL PWA PROMPT ================= */}

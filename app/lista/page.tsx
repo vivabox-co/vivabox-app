@@ -22,6 +22,7 @@ import { categoryLabel } from "@/lib/map/categoryLabels"
 import { formatDuration } from "@/lib/format/duration"
 
 import RecoOverlay from "@/components/reco/RecoOverlay"
+import { NOVEDADES_IDS_KEY } from "@/components/novedades/NovedadesOverlay"
 import LogoQuizButton from "@/components/ui/LogoQuizButton"
 
 /* ================= CONSTANTES UI ================= */
@@ -54,6 +55,18 @@ export default function ListaPage() {
   const [experiences, setExperiences] = useState<Experience[]>([])
   const [loadingExperiences, setLoadingExperiences] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
+  // Filtre « novedades » posé par la fenêtre de /mapa (NovedadesOverlay) :
+  // lu une seule fois puis effacé, pour ne pas coller à la page ensuite.
+  const [onlyIds, setOnlyIds] = useState<string[] | null>(null)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(NOVEDADES_IDS_KEY)
+      if (!raw) return
+      sessionStorage.removeItem(NOVEDADES_IDS_KEY)
+      const ids = JSON.parse(raw)
+      if (Array.isArray(ids) && ids.length > 0) setOnlyIds(ids)
+    } catch {}
+  }, [])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [activeActivities, setActiveActivities] = useState<ActivityKey[]>([])
   const [activeFormats, setActiveFormats] = useState<Format[]>(["solo", "duo"])
@@ -92,7 +105,7 @@ export default function ListaPage() {
     [experiences]
   )
 
-  const { filteredExperiences } = filterExperiences(experiences, {
+  const { filteredExperiences: allFiltered } = filterExperiences(experiences, {
     temperatures: activeTemperatures,
     categories: ["gastro", "bienestar", "aventura", "cultura", "estancias"],
     formats: activeFormats,
@@ -102,6 +115,11 @@ export default function ListaPage() {
     searchText: searchQuery,
     activities: activeActivities,
   })
+
+  const filteredExperiences = useMemo(
+    () => (onlyIds ? allFiltered.filter(e => onlyIds.includes(e.id)) : allFiltered),
+    [allFiltered, onlyIds]
+  )
 
   const grouped = useMemo(() => {
     const map: Record<Category, Experience[]> = {
@@ -195,6 +213,29 @@ export default function ListaPage() {
             />
           </div>
         </div>
+
+        {onlyIds && (
+          <div style={{ padding: "0 10px 8px" }}>
+            <button
+              onClick={() => setOnlyIds(null)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 14px",
+                borderRadius: 20,
+                border: "none",
+                background: "#152F40",
+                color: "#fff",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Solo novedades ✕
+            </button>
+          </div>
+        )}
 
         {/* ================= SECTIONS ================= */}
         <div style={{ paddingBottom: 90 }}>
