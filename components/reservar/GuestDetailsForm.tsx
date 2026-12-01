@@ -140,6 +140,10 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
             Tu documento
           </h2>
           <DocumentFields doc={value.document} onChange={(document) => set({ document })} />
+          <p style={helperText}>
+            Este lugar nos pide tu documento para registrarte en el check-in. Solo se comparte con el lugar de tu
+            experiencia.
+          </p>
         </section>
       )}
 
@@ -174,7 +178,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
             doc={value.companion.document}
             onChange={(document) => set({ companion: { ...value.companion, document } })}
           />
-          <p style={helperText}>El lugar registra a los dos huéspedes en el check-in.</p>
+          <p style={helperText}>El lugar registra a los dos huéspedes en el check-in. Solo se comparte con el lugar de tu experiencia.</p>
         </section>
       )}
 
@@ -211,7 +215,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
                   />
                 </div>
               </div>
-              <p style={helperText}>El operador lo usa para elegir el equipo.</p>
+              <p style={helperText}>El lugar lo pide para elegir el equipo adecuado y cuidar tu seguridad.</p>
             </>
           )}
 
@@ -230,15 +234,21 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
                   style={input}
                 />
               )}
+              <p style={helperText}>
+                El lugar lo pide para adaptar la actividad a ti. Solo se comparte con el lugar de tu experiencia.
+              </p>
             </>
           )}
 
           {r.pregnancy && (
-            <Toggle
-              label="Estoy embarazada"
-              on={value.pregnant}
-              onToggle={() => set({ pregnant: !value.pregnant })}
-            />
+            <>
+              <Toggle
+                label="Estoy embarazada"
+                on={value.pregnant}
+                onToggle={() => set({ pregnant: !value.pregnant })}
+              />
+              <p style={helperText}>El lugar lo pide para adaptar o evitar ciertas actividades.</p>
+            </>
           )}
         </section>
       )}
@@ -276,7 +286,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
             placeholder="Ej. alergia al maní"
             style={input}
           />
-          <p style={helperText}>Opcional. Si son dos personas, se aplica a ambas.</p>
+          <p style={helperText}>Opcional. El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
         </section>
       )}
 
