@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
+import { parseReviewInput, isLowRating } from "@/lib/utils/reviewInput"
+import { sendReviewAlertEmail } from "@/lib/services/reviewAlertEmail"
 
 const UNIQUE_VIOLATION = "23505"
 
-// Table booking_reviews (voir migration SQL fournie séparément — pas encore
-// versionnée dans le repo, ce projet gère son schéma Supabase à la main) :
-//   id uuid pk, booking_id uuid unique references bookings(id),
-//   activation_code_id uuid references activation_codes(id),
-//   rating smallint check (1..5), comment text, created_at timestamptz
+// Table booking_reviews : voir docs/sql/booking_reviews.sql (migration
+// idempotente, À EXÉCUTER DANS SUPABASE avant de déployer cette route).
+//   id, booking_id (unique), activation_code_id, rating 1..5, comment,
+//   reasons text[], vivabox_ease, wants_contact, created_at, updated_at.
+//
+// L'avis se remplit par étapes (note → motifs → réservation Vivabox →
+// commentaire) : le 1er POST crée la ligne avec la note, les suivants (sans
+// `rating`) la complètent. Tout passe par POST (pas PATCH) : le proxy laisse
+// passer les PATCH sur /api/booking/* sans session (voir proxy.ts, règle
+// 1ter), ici on garde donc la vérification de session de resolveOwnedBooking.
+
+const REVIEW_COLUMNS = "rating, comment, reasons, vivabox_ease, wants_contact, created_at"
 
 async function resolveOwnedBooking(req: NextRequest, bookingId: string) {
   const token = req.headers.get('authorization')?.replace('Bearer ', '')
@@ -33,7 +42,7 @@ async function resolveOwnedBooking(req: NextRequest, bookingId: string) {
 
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")
-    .select("id, activation_code_id, status")
+    .select("id, activation_code_id, status, experience_code")
     .eq("id", bookingId)
     .maybeSingle()
 
@@ -60,7 +69,7 @@ export async function GET(
 
     const { data: review, error } = await supabase
       .from("booking_reviews")
-      .select("rating, comment, created_at")
+      .select(REVIEW_COLUMNS)
       .eq("booking_id", booking.id)
       .maybeSingle()
 
@@ -92,31 +101,104 @@ export async function POST(
       return NextResponse.json({ success: false, error: "INVALID_STATUS" });
     }
 
-    const body = await req.json().catch(() => ({}));
-    const rating = Number(body.rating)
-    const comment = typeof body.comment === "string" ? body.comment.trim().slice(0, 1000) : null
-
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    const parsed = parseReviewInput(await req.json().catch(() => null))
+    if (!parsed.ok) {
       return NextResponse.json({ success: false, error: "INVALID_INPUT" }, { status: 400 });
     }
+    const input = parsed.data
 
-    const { data: review, error: insertError } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from("booking_reviews")
-      .insert({
-        booking_id: booking.id,
-        activation_code_id: booking.activation_code_id,
-        rating,
-        comment,
-      })
-      .select("rating, comment, created_at")
-      .single()
+      .select("rating, wants_contact")
+      .eq("booking_id", booking.id)
+      .maybeSingle<{ rating: number; wants_contact: boolean }>()
 
-    if (insertError) {
-      if (insertError.code === UNIQUE_VIOLATION) {
+    if (existingError) {
+      console.error("BOOKING REVIEW LOOKUP ERROR:", existingError)
+      return NextResponse.json({ success: false, error: "SERVER_ERROR" });
+    }
+
+    let review: Record<string, unknown> | null = null
+
+    if (!existing) {
+      // 1er envoi : la note est obligatoire, elle crée la ligne.
+      if (input.rating === undefined) {
+        return NextResponse.json({ success: false, error: "RATING_REQUIRED" }, { status: 400 });
+      }
+
+      const { data, error: insertError } = await supabase
+        .from("booking_reviews")
+        .insert({
+          booking_id: booking.id,
+          activation_code_id: booking.activation_code_id,
+          rating: input.rating,
+          comment: input.comment ?? null,
+          reasons: input.reasons ?? [],
+          vivabox_ease: input.vivaboxEase ?? null,
+          wants_contact: input.wantsContact ?? false,
+        })
+        .select(REVIEW_COLUMNS)
+        .single()
+
+      if (insertError) {
+        if (insertError.code === UNIQUE_VIOLATION) {
+          return NextResponse.json({ success: false, error: "ALREADY_REVIEWED" });
+        }
+        console.error("BOOKING REVIEW INSERT ERROR:", insertError)
+        return NextResponse.json({ success: false, error: "SERVER_ERROR" });
+      }
+      review = data
+
+      if (isLowRating(input.rating) || input.wantsContact) {
+        await sendReviewAlertEmail({
+          supabase,
+          bookingId: booking.id,
+          activationCodeId: booking.activation_code_id,
+          experienceCode: booking.experience_code,
+          reason: input.wantsContact ? "wants_contact" : "low_rating",
+          rating: input.rating,
+          reasons: input.reasons,
+          comment: input.comment,
+        })
+      }
+    } else {
+      // La note ne se réécrit pas (une opinion donnée reste donnée).
+      if (input.rating !== undefined) {
         return NextResponse.json({ success: false, error: "ALREADY_REVIEWED" });
       }
-      console.error("BOOKING REVIEW INSERT ERROR:", insertError)
-      return NextResponse.json({ success: false, error: "SERVER_ERROR" });
+
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
+      if (input.reasons !== undefined) patch.reasons = input.reasons
+      if (input.vivaboxEase !== undefined) patch.vivabox_ease = input.vivaboxEase
+      if (input.comment !== undefined) patch.comment = input.comment
+      if (input.wantsContact !== undefined) patch.wants_contact = input.wantsContact
+
+      const { data, error: updateError } = await supabase
+        .from("booking_reviews")
+        .update(patch)
+        .eq("booking_id", booking.id)
+        .select(REVIEW_COLUMNS)
+        .single()
+
+      if (updateError) {
+        console.error("BOOKING REVIEW UPDATE ERROR:", updateError)
+        return NextResponse.json({ success: false, error: "SERVER_ERROR" });
+      }
+      review = data
+
+      // Case « me escriban » cochée plus tard, à la dernière étape.
+      if (input.wantsContact && !existing.wants_contact) {
+        await sendReviewAlertEmail({
+          supabase,
+          bookingId: booking.id,
+          activationCodeId: booking.activation_code_id,
+          experienceCode: booking.experience_code,
+          reason: "wants_contact",
+          rating: existing.rating,
+          reasons: (data as { reasons?: string[] } | null)?.reasons,
+          comment: (data as { comment?: string | null } | null)?.comment,
+        })
+      }
     }
 
     return NextResponse.json({ success: true, data: review });

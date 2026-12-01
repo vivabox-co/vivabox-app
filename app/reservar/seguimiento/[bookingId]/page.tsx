@@ -8,7 +8,7 @@ import { ChevronRight } from "lucide-react"
 import BookingTimeline, { BookingStatus } from "@/components/ui/BookingTimeline"
 import DynamicStatusBlock, { StatusAction } from "@/components/ui/DynamicStatusBlock"
 import BrandRibbon from "@/components/ui/BrandRibbon"
-import ReviewModal from "@/components/ui/ReviewModal"
+import ReviewFlow, { saveReviewToApi } from "@/components/review/ReviewFlow"
 import ExperienceSummaryCard from "@/components/list/ExperienceSummaryCard"
 import { useUI, usePageReady } from "@/components/ui/UIContext"
 import { fetchExperiences } from "@/lib/data/fetchExperiences"
@@ -27,6 +27,10 @@ import { errorContainer, errorCard, errorLogo, errorTitle, errorText, errorButto
 // Délai de la mise en scène "requested" → "waiting_provider" (voir l'effet
 // progressReveal plus bas), ancré sur booking.requestedSeenAt.
 const PROGRESS_REVEAL_DELAY_MS = 6000
+
+// Nombre maximum d'ouvertures automatiques de la fenêtre d'avis par réservation
+// (voir l'effet « Une fois l'expérience vécue » plus bas).
+const REVIEW_AUTO_OPEN_MAX = 3
 
 // Statuts "en confirmación" (requested/waiting_provider) partagent le même
 // message : côté beneficiario, il n'y a rien à distinguer avant que le
@@ -292,15 +296,38 @@ export default function SeguimientoPage() {
   }, [booking?.status, booking?.requestedSeenAt, progressReveal])
 
   // Une fois l'expérience vécue, on regarde si un avis a déjà été laissé
-  // (pour afficher le message de remerciement plutôt que de redemander).
+  // (pour afficher le message de remerciement plutôt que de redemander). S'il
+  // n'y en a aucun, la fenêtre d'avis s'ouvre d'elle-même — cette page est le
+  // premier écran après l'expérience (le proxy y renvoie les réservations
+  // confirmées/terminées). Au plus REVIEW_AUTO_OPEN_MAX ouvertures automatiques
+  // par réservation, comptées dans ce navigateur ; le bouton « Dejar opinión »
+  // reste toujours disponible. Un avis déjà commencé (note enregistrée) ne
+  // rouvre rien.
   useEffect(() => {
     if (booking?.status !== "done") return
+    let cancelled = false
     fetch(`/api/booking/${bookingId}/review`)
       .then(res => res.json())
       .then(data => {
-        if (data.success && data.data) setReviewed(true)
+        if (cancelled || !data.success) return
+        if (data.data) {
+          setReviewed(true)
+          return
+        }
+        try {
+          const key = `vb_review_prompts_${bookingId}`
+          const shown = Number(localStorage.getItem(key) || 0)
+          if (shown >= REVIEW_AUTO_OPEN_MAX) return
+          localStorage.setItem(key, String(shown + 1))
+        } catch {
+          // Stockage indisponible (navigation privée) : on ouvre quand même.
+        }
+        setShowReview(true)
       })
       .catch(err => console.error("Error fetching review status:", err))
+    return () => {
+      cancelled = true
+    }
   }, [booking?.status, bookingId])
 
   async function handleAction(action: StatusAction) {
@@ -597,10 +624,11 @@ export default function SeguimientoPage() {
       </div>
 
       {showReview && (
-        <ReviewModal
-          bookingId={bookingId}
+        <ReviewFlow
+          experienceTitle={exp.title}
+          save={saveReviewToApi(bookingId)}
+          onRated={() => setReviewed(true)}
           onClose={() => setShowReview(false)}
-          onSuccess={() => setReviewed(true)}
         />
       )}
       </div>
