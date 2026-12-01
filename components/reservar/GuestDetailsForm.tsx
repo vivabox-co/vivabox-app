@@ -6,6 +6,7 @@ import {
   DIETARY_OPTIONS,
   DOC_TYPES,
   docNeedsNationality,
+  docNumberLooksValid,
   hasAnyRequirement,
   type BookingRequirements,
   type GuestDetailsDraft,
@@ -21,9 +22,11 @@ type Props = {
 function DocumentFields({
   doc,
   onChange,
+  optional = false,
 }: {
   doc: PersonDocument
   onChange: (next: PersonDocument) => void
+  optional?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -92,9 +95,16 @@ function DocumentFields({
         )}
       </div>
 
+      {doc.number.trim() !== "" && !docNumberLooksValid(doc.type, doc.number) && (
+        <p style={warnText} role="status">
+          Revisa el número: no parece un {current?.label ?? "documento"} usual. Puedes continuar, el lugar lo
+          confirmará en el check-in.
+        </p>
+      )}
+
       {docNeedsNationality(doc.type) && (
         <>
-          <label style={fieldLabel}>Nacionalidad</label>
+          <label style={fieldLabel}>Nacionalidad{optional ? " (opcional)" : ""}</label>
           <input
             value={doc.nationality}
             onChange={(e) => onChange({ ...doc, nationality: e.target.value })}
@@ -151,8 +161,12 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
         <section style={section}>
           <h2 style={sectionTitle}>
             <Users size={17} style={sectionTitleIcon} />
-            Tu acompañante
+            Tu acompañante <span style={optionalTag}>(opcional)</span>
           </h2>
+          <p style={{ ...helperText, margin: "-6px 0 14px", color: "#152F40" }}>
+            Te recomendamos agregar sus datos ahora: así evitan filas y esperas al llegar. Si no los tienes a la mano,
+            puedes continuar y completarlos después.
+          </p>
           <div style={nameRow}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <label style={{ ...fieldLabel, marginTop: 0 }}>Nombre</label>
@@ -177,6 +191,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
           <DocumentFields
             doc={value.companion.document}
             onChange={(document) => set({ companion: { ...value.companion, document } })}
+            optional
           />
           <p style={helperText}>El lugar registra a los dos huéspedes en el check-in. Solo se comparte con el lugar de tu experiencia.</p>
         </section>
@@ -393,6 +408,10 @@ const menuItem: React.CSSProperties = {
 const menuHint: React.CSSProperties = { color: "#999", fontSize: 12, fontWeight: 400 }
 
 const helperText: React.CSSProperties = { margin: "8px 0 0", fontSize: 12.5, color: "#999", lineHeight: 1.4 }
+
+const warnText: React.CSSProperties = { margin: "8px 0 0", fontSize: 12.5, color: "#B45309", lineHeight: 1.4 }
+
+const optionalTag: React.CSSProperties = { fontSize: 13, fontWeight: 500, color: "#999" }
 
 const chipRow: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 8 }
 

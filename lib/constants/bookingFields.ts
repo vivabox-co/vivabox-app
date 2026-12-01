@@ -22,6 +22,31 @@ export function docNeedsNationality(type: DocType | ""): boolean {
   return type !== "" && FOREIGN_DOC_TYPES.includes(type)
 }
 
+// Forme « attendue » du numéro selon le type — sert UNIQUEMENT à avertir
+// l'utilisateur et à marquer la réservation « document à vérifier » : un format
+// inhabituel ne bloque jamais la réservation (numéro tapé de mémoire, document
+// étranger, en cours de renouvellement…).
+export function cleanDocNumber(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 20)
+}
+
+export function docNumberLooksValid(type: DocType | "", rawNumber: string): boolean {
+  const n = cleanDocNumber(rawNumber)
+  switch (type) {
+    case "CC":
+      return /^\d{6,10}$/.test(n)
+    case "TI":
+      return /^\d{10,11}$/.test(n)
+    case "CE":
+    case "PPT":
+      return /^[A-Z0-9]{6,12}$/.test(n)
+    case "PA":
+      return /^[A-Z0-9]{5,12}$/.test(n)
+    default:
+      return n.length >= 5
+  }
+}
+
 export const DIETARY_OPTIONS = [
   { value: "gluten", label: "Gluten" },
   { value: "lactosa", label: "Lactosa" },
@@ -124,12 +149,16 @@ export function emptyGuestDetails(): GuestDetailsDraft {
 
 // Forme stockée en base (bookings.guest_details) : uniquement les sections
 // demandées pour cette réservation.
+// `verify: true` = format inhabituel : à confirmer au check-in (jamais bloquant).
+export type StoredDocument = { type: DocType; number: string; nationality?: string; verify?: true }
+
 export type GuestDetails = {
-  document?: { type: DocType; number: string; nationality?: string }
+  document?: StoredDocument
+  // L'accompagnant est facultatif : tout ou partie peut manquer.
   companion?: {
-    nombre: string
-    apellido: string
-    document: { type: DocType; number: string; nationality?: string }
+    nombre?: string
+    apellido?: string
+    document?: StoredDocument
   }
   body?: { weightKg: number; heightCm: number }
   medical?: { has: boolean; detail?: string }
@@ -147,20 +176,28 @@ function str(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().slice(0, max) : ""
 }
 
-function parseDocument(input: unknown): { type: DocType; number: string; nationality?: string } | null {
+// Numéro : lettres/chiffres (les passeports ont des lettres) — points et
+// tirets de saisie ("1.020.345.678") sont retirés. Seule la présence est
+// exigée pour le titulaire ; un format inhabituel pose `verify` sans refuser.
+// Pour l'accompagnant (`optional`), rien n'est exigé : sans numéro → null.
+function parseDocument(input: unknown, optional = false): StoredDocument | null {
   const raw = (input ?? {}) as Record<string, unknown>
   const type = str(raw.type, 4)
-  // Numéro : lettres/chiffres (les passeports ont des lettres) — points et
-  // tirets de saisie ("1.020.345.678") sont retirés.
-  const number = str(raw.number, 30).replace(/[\s.\-]/g, "").toUpperCase()
-  if (!DOC_VALUES.includes(type) || !/^[A-Z0-9]{4,20}$/.test(number)) return null
-  const docType = type as DocType
+  const number = cleanDocNumber(str(raw.number, 40))
+  if (!number) return null
+  const docType = (DOC_VALUES.includes(type) ? type : optional ? "CC" : "") as DocType | ""
+  if (!docType) return null
+
+  let verify = !docNumberLooksValid(docType, number)
+  const out: StoredDocument = { type: docType, number }
   if (docNeedsNationality(docType)) {
     const nationality = str(raw.nationality, 60)
-    if (nationality.length < 2) return null
-    return { type: docType, number, nationality }
+    if (nationality.length >= 2) out.nationality = nationality
+    else if (!optional) return null
+    else verify = true
   }
-  return { type: docType, number }
+  if (verify) out.verify = true
+  return out
 }
 
 function parseNumber(v: unknown, min: number, max: number): number | null {
@@ -188,9 +225,15 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
     const companion = (raw.companion ?? {}) as Record<string, unknown>
     const nombre = str(companion.nombre, 60)
     const apellido = str(companion.apellido, 60)
-    const doc = parseDocument(companion.document)
-    if (!nombre || !apellido || !doc) return null
-    out.companion = { nombre, apellido, document: doc }
+    const doc = parseDocument(companion.document, true)
+    // Facultatif : on ne garde que ce qui a été renseigné. `{}` (présent mais
+    // vide) signale « activité à 2, accompagnant non renseigné » — utilisé par
+    // le rappel J-1.
+    out.companion = {
+      ...(nombre ? { nombre } : {}),
+      ...(apellido ? { apellido } : {}),
+      ...(doc ? { document: doc } : {}),
+    }
   }
 
   if (req.body) {

@@ -23,9 +23,26 @@ describe("parseGuestDetails", () => {
     const out = parseGuestDetails(req, { consent: true, document: doc })
     expect(out?.document).toEqual({ type: "CC", number: "1020345678" })
   })
-  it("refuse un document trop court ou de type inconnu", () => {
-    expect(parseGuestDetails(req, { consent: true, document: { type: "CC", number: "12" } })).toBeNull()
+  it("format inhabituel : accepté mais marqué à vérifier", () => {
+    const out = parseGuestDetails(req, { consent: true, document: { type: "CC", number: "12" } })
+    expect(out?.document).toEqual({ type: "CC", number: "12", verify: true })
+  })
+  it("refuse un numéro absent ou un type inconnu", () => {
+    expect(parseGuestDetails(req, { consent: true, document: { type: "CC", number: "" } })).toBeNull()
     expect(parseGuestDetails(req, { consent: true, document: { type: "ZZ", number: "123456" } })).toBeNull()
+  })
+  it("accompagnant facultatif : vide, partiel ou complet", () => {
+    const two = getBookingRequirements("estancias", "x", 2)
+    const base = { consent: true, document: doc }
+    expect(parseGuestDetails(two, { ...base, companion: { nombre: "", apellido: "" } })?.companion).toEqual({})
+    expect(parseGuestDetails(two, { ...base, companion: { nombre: "Ana", apellido: "" } })?.companion).toEqual({
+      nombre: "Ana",
+    })
+    const passport = { type: "PA", number: "AB123456" }
+    expect(parseGuestDetails(two, { ...base, companion: { document: passport } })?.companion?.document).toEqual({
+      ...passport,
+      verify: true,
+    })
   })
   it("exige la nationalité pour un passeport", () => {
     const passport = { type: "PA", number: "AB123456" }

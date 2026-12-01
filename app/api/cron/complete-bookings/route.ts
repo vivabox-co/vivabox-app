@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
+import { sendDocumentReminders } from "@/lib/services/documentReminder"
 import { raiseAlert } from "@/lib/services/securityAlert"
 import { safeEqualSecret } from "@/lib/utils/secretCompare"
 
@@ -45,7 +46,21 @@ export async function GET(req: NextRequest) {
     // périmées (et prévient le bénéficiaire) même si personne n'ouvre l'app.
     const expiredGuardian = await expireStaleGuardianBookings(supabase)
 
-    return NextResponse.json({ success: true, completed: data?.length ?? 0, guardianExpired: expiredGuardian.length });
+    // Rappel J-1 « documents » (jamais bloquant ; une erreur ici ne doit pas
+    // faire échouer la clôture des réservations).
+    let remindersSent = 0
+    try {
+      remindersSent = await sendDocumentReminders(supabase)
+    } catch (reminderError) {
+      console.error("CRON DOC REMINDERS ERROR:", reminderError)
+    }
+
+    return NextResponse.json({
+      success: true,
+      completed: data?.length ?? 0,
+      guardianExpired: expiredGuardian.length,
+      docReminders: remindersSent,
+    });
 
   } catch (error) {
     console.error("CRON COMPLETE BOOKINGS ERROR:", error)

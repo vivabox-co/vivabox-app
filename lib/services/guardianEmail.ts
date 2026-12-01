@@ -17,7 +17,7 @@ import { maskCode } from "@/lib/utils/maskCode"
 // Emails liés à l'adulte responsable d'un bénéficiaire mineur. Même gabarit
 // visuel que beneficiaryEmail.ts ; tous best-effort (ne lèvent jamais).
 
-async function sendContentEmail(params: {
+export async function sendContentEmail(params: {
   to: string
   greeting: string
   content: Content
