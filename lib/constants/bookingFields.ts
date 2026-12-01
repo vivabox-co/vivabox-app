@@ -200,6 +200,19 @@ function parseDocument(input: unknown, optional = false): StoredDocument | null 
   return out
 }
 
+// Accompagnant : facultatif, on ne garde que ce qui a été renseigné.
+export function parseCompanionInput(input: unknown): NonNullable<GuestDetails["companion"]> {
+  const companion = (input ?? {}) as Record<string, unknown>
+  const nombre = str(companion.nombre, 60)
+  const apellido = str(companion.apellido, 60)
+  const doc = parseDocument(companion.document, true)
+  return {
+    ...(nombre ? { nombre } : {}),
+    ...(apellido ? { apellido } : {}),
+    ...(doc ? { document: doc } : {}),
+  }
+}
+
 function parseNumber(v: unknown, min: number, max: number): number | null {
   const n = typeof v === "number" ? v : Number(String(v ?? "").replace(",", "."))
   if (!Number.isFinite(n) || n < min || n > max) return null
@@ -222,18 +235,9 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
   }
 
   if (req.companion) {
-    const companion = (raw.companion ?? {}) as Record<string, unknown>
-    const nombre = str(companion.nombre, 60)
-    const apellido = str(companion.apellido, 60)
-    const doc = parseDocument(companion.document, true)
-    // Facultatif : on ne garde que ce qui a été renseigné. `{}` (présent mais
-    // vide) signale « activité à 2, accompagnant non renseigné » — utilisé par
-    // le rappel J-1.
-    out.companion = {
-      ...(nombre ? { nombre } : {}),
-      ...(apellido ? { apellido } : {}),
-      ...(doc ? { document: doc } : {}),
-    }
+    // `{}` (présent mais vide) signale « activité à 2, accompagnant non
+    // renseigné » — utilisé par le rappel J-1.
+    out.companion = parseCompanionInput(raw.companion)
   }
 
   if (req.body) {

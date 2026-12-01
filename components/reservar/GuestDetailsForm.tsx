@@ -19,7 +19,7 @@ type Props = {
   onChange: (next: GuestDetailsDraft) => void
 }
 
-function DocumentFields({
+export function DocumentFields({
   doc,
   onChange,
   optional = false,

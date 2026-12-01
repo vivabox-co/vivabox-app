@@ -3,6 +3,7 @@ import type { GuestDetails } from "@/lib/constants/bookingFields"
 import { firstName, type Content } from "./beneficiaryEmail"
 import { sendContentEmail } from "./guardianEmail"
 import { loadPublishedExperiences } from "./experienceCatalog"
+import { companionLinkUrl } from "./companionLink"
 import { formatDateEs } from "@/lib/utils/formatDateEs"
 import { APP_URL } from "@/lib/constants/site"
 
@@ -29,6 +30,7 @@ export function buildDocumentReminderContent(
   experienceTitle: string,
   date: string,
   trackingUrl: string,
+  companionUrl: string | null = null,
 ): Content {
   const paragraphs = [`Mañana vives "${experienceTitle}". Un último detalle para que el check-in sea rápido:`]
   if (issues.includes("companion_missing")) {
@@ -42,8 +44,11 @@ export function buildDocumentReminderContent(
   if (issues.includes("owner_verify")) {
     paragraphs.push("El número de tu documento parece tener un error. Revísalo para evitar demoras.")
   }
+  const wantsLink = companionUrl && (issues.includes("companion_missing") || issues.includes("companion_verify"))
   paragraphs.push(
-    "Responde este correo con el nombre, tipo y número de documento y lo actualizamos. Si no alcanzas, no te preocupes: la actividad se realiza igual y el lugar lo completa contigo al llegar.",
+    wantsLink
+      ? "Reenvía el botón de abajo a tu acompañante: en un minuto deja su documento ahí. Si no alcanza, no te preocupes: la actividad se realiza igual y el lugar lo completa al llegar."
+      : "Responde este correo con el nombre, tipo y número de documento y lo actualizamos. Si no alcanzas, no te preocupes: la actividad se realiza igual y el lugar lo completa contigo al llegar.",
   )
   return {
     subject: `Mañana: ${experienceTitle} — agiliza tu check-in`,
@@ -53,7 +58,9 @@ export function buildDocumentReminderContent(
       ["Experiencia", experienceTitle],
       ["Fecha", formatDateEs(date)],
     ],
-    cta: { label: "Ver detalles", url: trackingUrl },
+    cta: wantsLink
+      ? { label: "Completar documento", url: companionUrl }
+      : { label: "Ver detalles", url: trackingUrl },
   }
 }
 
@@ -118,6 +125,7 @@ export async function sendDocumentReminders(supabase: SupabaseClient): Promise<n
         titles.get(b.experience_code) ?? b.experience_code,
         b.requested_date,
         `${APP_URL}/reservar/seguimiento/${b.id}`,
+        companionLinkUrl(b.id),
       ),
       idempotencyKey: `doc-reminder-${b.id}`,
       logLabel: "DOC REMINDER EMAIL",
