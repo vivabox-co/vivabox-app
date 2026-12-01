@@ -260,6 +260,40 @@ export function buildContent(kind: BookingEmailKind, booking: BookingRow, experi
   }
 }
 
+// ============ Email « opinion » : ¿cómo te fue? (après l'expérience) ============
+
+// Envoyé par le cron (voir lib/services/reviewRequest.ts) le lendemain de
+// l'expérience, puis UNE relance. Le lien (`reviewUrl`) rouvre la fenêtre
+// d'avis sans connexion (app/opinion/[token]).
+export function buildReviewRequestContent(
+  kind: "request" | "reminder",
+  experienceTitle: string,
+  reviewUrl: string
+): Content {
+  if (kind === "request") {
+    return {
+      subject: `¿Cómo te fue en "${experienceTitle}"?`,
+      title: "¿Cómo te fue?",
+      paragraphs: [
+        `Ayer viviste "${experienceTitle}" y esperamos que la hayas disfrutado.`,
+        "Cuéntanos en menos de un minuto: son 4 preguntas rápidas y no necesitas iniciar sesión.",
+      ],
+      rows: [],
+      cta: { label: "Contar mi experiencia", url: reviewUrl },
+    }
+  }
+  return {
+    subject: `¿Nos cuentas cómo te fue? — ${experienceTitle}`,
+    title: "Tu opinión nos importa",
+    paragraphs: [
+      `Hace unos días viviste "${experienceTitle}" y nos encantaría saber cómo te fue.`,
+      "Toma menos de un minuto y nos ayuda a mejorar. Es el último recordatorio, ¡gracias!",
+    ],
+    rows: [],
+    cta: { label: "Contar mi experiencia", url: reviewUrl },
+  }
+}
+
 // Appelé (a) en ligne depuis POST /api/booking pour "booking_received", et
 // (b) depuis POST /api/internal/booking-notify (appelé par
 // vivabox-operativo server-à-serveur) pour "confirmed"/"alternative_proposed"

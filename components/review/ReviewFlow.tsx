@@ -40,9 +40,19 @@ export type SaveReview = (payload: Record<string, unknown>) => Promise<SaveResul
 // Enregistrement réel : POST /api/booking/[bookingId]/review (le cookie de
 // session part tout seul). Ne jette jamais : renvoie un résultat typé.
 export function saveReviewToApi(bookingId: string): SaveReview {
+  return postReview(`/api/booking/${bookingId}/review`)
+}
+
+// Même chose pour le lien reçu par email / WhatsApp : pas de session, le jeton
+// du lien (voir app/opinion/[token]) fait foi.
+export function saveReviewWithToken(token: string): SaveReview {
+  return postReview(`/api/opinion/${encodeURIComponent(token)}`)
+}
+
+function postReview(url: string): SaveReview {
   return async payload => {
     try {
-      const res = await fetch(`/api/booking/${bookingId}/review`, {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

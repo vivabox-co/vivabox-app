@@ -79,6 +79,10 @@ const publicRoutes = [
   // app/acompanante/[token]) : même principe, le jeton est l'autorisation.
   '/acompanante/',
   '/api/companion/',
+  // Avis après l'expérience (lien reçu par email / WhatsApp, voir
+  // app/opinion/[token]) : le jeton signé du lien est l'autorisation.
+  '/opinion/',
+  '/api/opinion/',
   // Écran affiché quand la vérification de session échoue pour une raison
   // technique (voir resolveSessionContext ci-dessous) — doit rester
   // atteignable sans repasser par la validation qui vient d'échouer.
@@ -206,6 +210,7 @@ export async function proxy(request: NextRequest) {
     !pathname.startsWith('/r/') &&
     !pathname.startsWith('/adulto/') &&
     !pathname.startsWith('/acompanante/') &&
+    !pathname.startsWith('/opinion/') &&
     pathname !== DESKTOP_GATE_ROUTE
   ) {
     const gate = desktopGate(request);

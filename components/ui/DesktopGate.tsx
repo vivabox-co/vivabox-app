@@ -22,8 +22,9 @@ export default function DesktopGate({ enabled }: { enabled: boolean }) {
 
   useEffect(() => {
     // /adulto/<token> (confirmation d'un parent depuis son email) doit rester
-    // utilisable sur ordinateur — voir middleware.ts.
-    if (!enabled || pathname === BLOCK_ROUTE || pathname.startsWith("/adulto/") || hasBypassCookie()) return
+    // utilisable sur ordinateur — voir middleware.ts. Idem /opinion/<token>
+    // (avis ouvert depuis un email lu sur PC).
+    if (!enabled || pathname === BLOCK_ROUTE || pathname.startsWith("/adulto/") || pathname.startsWith("/opinion/") || hasBypassCookie()) return
 
     const isDesktopLike =
       window.matchMedia("(pointer: fine)").matches && window.innerWidth > 900
