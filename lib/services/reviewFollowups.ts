@@ -75,10 +75,13 @@ export async function listReviewFollowups(supabase: SupabaseClient, now = new Da
 
   const { data: codes } = await supabase
     .from("activation_codes")
-    .select("id, beneficiary_name")
+    .select("id, beneficiary_name, is_test")
     .in("id", [...new Set(pending.map((b) => b.activation_code_id))])
-    .returns<{ id: string; beneficiary_name: string | null }[]>()
+    .returns<{ id: string; beneficiary_name: string | null; is_test?: boolean }[]>()
   const nameByCode = new Map((codes ?? []).map((c) => [c.id, c.beneficiary_name ?? ""]))
+
+  // Les réservations des codes de test ne sont pas à relancer par l'équipe.
+  const testIds = new Set((codes ?? []).filter((c) => c.is_test).map((c) => c.id))
 
   let titles = new Map<string, string>()
   try {
@@ -89,6 +92,7 @@ export async function listReviewFollowups(supabase: SupabaseClient, now = new Da
 
   const result: Followup[] = []
   for (const b of pending) {
+    if (testIds.has(b.activation_code_id)) continue
     const link = reviewLinkUrl(b.id)
     if (!link) continue
     const name = nameByCode.get(b.activation_code_id) ?? ""

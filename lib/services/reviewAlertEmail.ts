@@ -25,15 +25,16 @@ export async function sendReviewAlertEmail(p: Params): Promise<boolean> {
   try {
     const { data: code } = await p.supabase
       .from("activation_codes")
-      .select("beneficiary_name, beneficiary_email")
+      .select("beneficiary_name, beneficiary_email, is_test")
       .eq("id", p.activationCodeId)
-      .maybeSingle<{ beneficiary_name: string | null; beneficiary_email: string | null }>()
+      .maybeSingle<{ beneficiary_name: string | null; beneficiary_email: string | null; is_test: boolean }>()
 
     const to = process.env.REVIEW_ALERT_EMAIL || REPLY_TO
     const subject =
-      p.reason === "wants_contact"
+      (code?.is_test ? "PRUEBA · " : "") +
+      (p.reason === "wants_contact"
         ? "Opinión: el beneficiario pide que lo contacten"
-        : `Opinión baja (${p.rating ?? "?"}/5)`
+        : `Opinión baja (${p.rating ?? "?"}/5)`)
 
     const lines: [string, string][] = [
       ["Reserva", p.bookingId],
