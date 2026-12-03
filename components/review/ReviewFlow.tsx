@@ -68,6 +68,9 @@ function postReview(url: string): SaveReview {
 type Props = {
   experienceTitle: string
   firstName?: string
+  // Réponse déjà touchée dans l’email : présélectionnée à l’étape 1, et
+  // enregistrée seulement quand la personne confirme.
+  initialRating?: number
   save: SaveReview
   // Appelé dès que la note est enregistrée (l'avis existe, même incomplet).
   onRated?: () => void
@@ -179,6 +182,7 @@ function errorMessage(code: string): string {
 export default function ReviewFlow({
   experienceTitle,
   firstName,
+  initialRating,
   save,
   onRated,
   onClose,
@@ -363,10 +367,26 @@ export default function ReviewFlow({
               </div>
               <div style={{ ...grid3, opacity: saving ? 0.6 : 1 }}>
                 {MOODS.map(m => (
-                  <Choice key={m.key} option={m} onClick={() => pickRating(m.rating)} />
+                  <Choice
+                    key={m.key}
+                    option={m}
+                    selected={initialRating == null ? undefined : m.rating === initialRating}
+                    onClick={() => pickRating(m.rating)}
+                  />
                 ))}
               </div>
               {error && <p role="alert" style={errorText}>{error}</p>}
+              {initialRating != null && (
+                <button
+                  type="button"
+                  className="vb-btn-primary"
+                  onClick={() => pickRating(initialRating)}
+                  disabled={saving}
+                  style={{ ...primaryBtn, opacity: saving ? 0.7 : 1 }}
+                >
+                  {saving ? 'Enviando…' : 'Confirmar mi respuesta'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}

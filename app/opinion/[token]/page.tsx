@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import ReviewFlow, { saveReviewWithToken } from "@/components/review/ReviewFlow"
+import { parseReviewNota, type ReviewNota } from "@/lib/utils/reviewNota"
 
 type Context = { experienceTitle: string; firstName: string; reviewed: boolean }
-type Phase = "loading" | "ready" | "closed" | "reviewed" | "invalid" | "expired" | "not-ready" | "error"
+type Phase = "loading" | "ready" | "paused" | "closed" | "reviewed" | "invalid" | "expired" | "not-ready" | "error"
 
 // Page ouverte depuis l'email (ou le WhatsApp) « ¿Cómo te fue? ». Sans session :
 // le jeton du lien est l'autorisation et ne vaut que pour l'avis d'UNE
@@ -15,12 +16,15 @@ export default function OpinionPage() {
   const { token } = useParams() as { token: string }
   const [ctx, setCtx] = useState<Context | null>(null)
   const [phase, setPhase] = useState<Phase>("loading")
+  const [nota, setNota] = useState<ReviewNota | undefined>(undefined)
+  const [rated, setRated] = useState(false)
 
   useEffect(() => {
     fetch(`/api/opinion/${encodeURIComponent(token)}`)
       .then(async (res) => ({ status: res.status, data: await res.json() }))
       .then(({ status, data }) => {
         if (data.success) {
+          setNota(parseReviewNota(window.location.search))
           setCtx(data.data)
           setPhase(data.data.reviewed ? "reviewed" : "ready")
         } else if (status === 410) setPhase("expired")
@@ -76,6 +80,16 @@ export default function OpinionPage() {
           </>
         )}
 
+        {phase === "paused" && (
+          <>
+            <h1 style={title}>Cuando quieras</h1>
+            <p style={text}>Aún no hemos recibido tu opinión. Toma menos de un minuto.</p>
+            <button type="button" className="vb-btn-primary" onClick={() => setPhase("ready")} style={resumeBtn}>
+              Dejar mi opinión
+            </button>
+          </>
+        )}
+
         {phase === "closed" && (
           <>
             <h1 style={title}>{ctx?.firstName ? `Gracias, ${ctx.firstName}` : "¡Gracias!"}</h1>
@@ -88,8 +102,11 @@ export default function OpinionPage() {
         <ReviewFlow
           experienceTitle={ctx.experienceTitle}
           firstName={ctx.firstName || undefined}
+          initialRating={nota}
           save={saveReviewWithToken(token)}
-          onClose={() => setPhase("closed")}
+          onRated={() => setRated(true)}
+          // Fermée sans note : rien n'a été envoyé, on ne remercie pas.
+          onClose={() => setPhase(rated ? "closed" : "paused")}
         />
       )}
     </div>
@@ -130,6 +147,17 @@ const card: React.CSSProperties = {
   WebkitBackdropFilter: "blur(14px)",
   color: NAVY,
   textAlign: "center",
+}
+const resumeBtn: React.CSSProperties = {
+  width: "100%",
+  padding: 16,
+  borderRadius: 14,
+  border: "none",
+  background: NAVY,
+  color: "#fff",
+  fontWeight: 600,
+  fontSize: 15,
+  cursor: "pointer",
 }
 const logo: React.CSSProperties = { height: 56, width: "auto", display: "block", margin: "0 auto 20px" }
 const title: React.CSSProperties = { fontSize: 24, fontWeight: 700, lineHeight: 1.25, margin: "8px 0 10px" }

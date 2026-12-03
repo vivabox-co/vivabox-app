@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { firstName, buildReviewRequestContent } from "./beneficiaryEmail"
+import { firstName } from "./beneficiaryEmail"
+import { buildReviewEmail } from "./reviewEmail"
 import { sendContentEmail } from "./guardianEmail"
 import { loadPublishedExperiences } from "./experienceCatalog"
 import { reviewLinkUrl } from "./reviewLink"
@@ -36,6 +37,7 @@ export function todayBogota(now = new Date()): string {
 }
 
 type Kind = "request" | "reminder"
+type ExperienceInfo = { title: string; image?: string }
 
 export async function sendReviewRequests(
   supabase: SupabaseClient,
@@ -47,15 +49,15 @@ export async function sendReviewRequests(
   }
 
   const today = todayBogota(now)
-  let titles = new Map<string, string>()
+  let experiences = new Map<string, ExperienceInfo>()
   try {
-    titles = new Map((await loadPublishedExperiences()).map((e) => [e.id, e.title]))
+    experiences = new Map((await loadPublishedExperiences()).map((e) => [e.id, { title: e.title, image: e.image }]))
   } catch (snapshotError) {
     console.error("REVIEW REQUEST EXPERIENCE SNAPSHOT ERROR:", snapshotError)
   }
 
-  const sent = await processKind(supabase, "request", now, today, titles)
-  const reminders = await processKind(supabase, "reminder", now, today, titles)
+  const sent = await processKind(supabase, "request", now, today, experiences)
+  const reminders = await processKind(supabase, "reminder", now, today, experiences)
   return { sent, reminders }
 }
 
@@ -64,7 +66,7 @@ async function processKind(
   kind: Kind,
   now: Date,
   today: string,
-  titles: Map<string, string>
+  experiences: Map<string, ExperienceInfo>
 ): Promise<number> {
   const column = kind === "request" ? "review_email_sent_at" : "review_reminder_sent_at"
 
@@ -134,7 +136,13 @@ async function processKind(
     const ok = await sendContentEmail({
       to: code.beneficiary_email,
       greeting: first ? `Hola ${first},` : "Hola,",
-      content: buildReviewRequestContent(kind, titles.get(b.experience_code) ?? b.experience_code, url),
+      content: buildReviewEmail({
+        kind,
+        firstName: first,
+        experienceTitle: experiences.get(b.experience_code)?.title ?? b.experience_code,
+        image: experiences.get(b.experience_code)?.image,
+        reviewUrl: url,
+      }),
       idempotencyKey: kind === "request" ? `opinion-${b.id}` : `opinion-reminder-${b.id}`,
       logLabel: `REVIEW ${kind.toUpperCase()} EMAIL`,
     })

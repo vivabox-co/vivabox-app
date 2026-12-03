@@ -32,6 +32,8 @@ export type Content = {
   paragraphs: string[]
   rows: [label: string, value: string][]
   cta: { label: string; url: string } | null
+  // Mise en page propre (voir reviewEmail.ts) : remplace le gabarit commun.
+  rendered?: { html: string; text: string }
 }
 
 export function firstName(fullName: string) {
@@ -46,6 +48,8 @@ function extractHorario(message: string | null, isoDate: string | null): string 
 }
 
 export function renderHtml(greeting: string, content: Content) {
+  if (content.rendered) return content.rendered.html
+
   const paragraphs = content.paragraphs
     .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1C1C1C">${escapeHtml(p)}</p>`)
     .join("")
@@ -86,6 +90,8 @@ export function renderHtml(greeting: string, content: Content) {
 }
 
 export function renderText(greeting: string, content: Content) {
+  if (content.rendered) return content.rendered.text
+
   return [
     content.title,
     "",
@@ -257,40 +263,6 @@ export function buildContent(kind: BookingEmailKind, booking: BookingRow, experi
     ],
     rows: [["Experiencia", experienceTitle]],
     cta: { label: "Elegir otra experiencia", url: `${APP_URL}/mapa` },
-  }
-}
-
-// ============ Email « opinion » : ¿cómo te fue? (après l'expérience) ============
-
-// Envoyé par le cron (voir lib/services/reviewRequest.ts) le lendemain de
-// l'expérience, puis UNE relance. Le lien (`reviewUrl`) rouvre la fenêtre
-// d'avis sans connexion (app/opinion/[token]).
-export function buildReviewRequestContent(
-  kind: "request" | "reminder",
-  experienceTitle: string,
-  reviewUrl: string
-): Content {
-  if (kind === "request") {
-    return {
-      subject: `¿Cómo te fue en "${experienceTitle}"?`,
-      title: "¿Cómo te fue?",
-      paragraphs: [
-        `Ayer viviste "${experienceTitle}" y esperamos que la hayas disfrutado.`,
-        "Cuéntanos en menos de un minuto: son 4 preguntas rápidas y no necesitas iniciar sesión.",
-      ],
-      rows: [],
-      cta: { label: "Contar mi experiencia", url: reviewUrl },
-    }
-  }
-  return {
-    subject: `¿Nos cuentas cómo te fue? — ${experienceTitle}`,
-    title: "Tu opinión nos importa",
-    paragraphs: [
-      `Hace unos días viviste "${experienceTitle}" y nos encantaría saber cómo te fue.`,
-      "Toma menos de un minuto y nos ayuda a mejorar. Es el último recordatorio, ¡gracias!",
-    ],
-    rows: [],
-    cta: { label: "Contar mi experiencia", url: reviewUrl },
   }
 }
 
