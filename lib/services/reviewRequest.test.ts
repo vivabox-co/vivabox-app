@@ -76,7 +76,7 @@ function makeDb() {
   }
 }
 
-import { sendReviewRequests, shiftDate } from "./reviewRequest"
+import { sendReviewRequestNow, sendReviewRequests, shiftDate } from "./reviewRequest"
 
 const NOW = new Date("2026-12-10T14:00:00Z") // 9 h à Bogotá, le 10
 const mk = (id: string, date: string, extra: Partial<Booking> = {}): Booking => ({
@@ -159,5 +159,44 @@ describe("sendReviewRequests", () => {
     state.bookings = [mk("11111111-1111-4111-8111-111111111111", "2026-12-09")]
     expect(await sendReviewRequests(makeDb() as never, NOW)).toEqual({ sent: 0, reminders: 0 })
     expect(sendMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("sendReviewRequestNow", () => {
+  const id = "11111111-1111-4111-8111-111111111111"
+
+  it("envoie tout de suite, même si la date n'est pas encore passée, puis le cron ne renvoie rien", async () => {
+    state.bookings = [mk(id, "2026-12-16")]
+    expect(await sendReviewRequestNow(makeDb() as never, id, NOW)).toBe("sent")
+    expect(await sendReviewRequestNow(makeDb() as never, id, NOW)).toBe("already")
+    await sendReviewRequests(makeDb() as never, new Date("2026-12-17T14:00:00Z"))
+    const requests = sendMock.mock.calls.filter((c) => (c[0] as { idempotencyKey: string }).idempotencyKey === `opinion-${id}`)
+    expect(requests).toHaveLength(1)
+  })
+
+  it("pas de relance avant le jour de l'expérience", async () => {
+    state.bookings = [mk(id, "2026-12-16")]
+    await sendReviewRequestNow(makeDb() as never, id, NOW)
+    expect(await sendReviewRequests(makeDb() as never, new Date("2026-12-13T14:00:00Z"))).toEqual({ sent: 0, reminders: 0 })
+  })
+
+  it("n'écrit pas pour une expérience ancienne", async () => {
+    state.bookings = [mk(id, "2026-11-15")]
+    expect(await sendReviewRequestNow(makeDb() as never, id, NOW)).toBe("failed")
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+
+  it("n'écrit pas si un avis existe déjà", async () => {
+    state.bookings = [mk(id, "2026-12-09")]
+    state.reviews = [{ booking_id: id }]
+    expect(await sendReviewRequestNow(makeDb() as never, id, NOW)).toBe("already")
+    expect(sendMock).not.toHaveBeenCalled()
+  })
+
+  it("signale l'échec et libère la ligne pour un nouvel essai", async () => {
+    state.bookings = [mk(id, "2026-12-09")]
+    sendMock.mockResolvedValueOnce(false)
+    expect(await sendReviewRequestNow(makeDb() as never, id, NOW)).toBe("failed")
+    expect(state.bookings[0].review_email_sent_at).toBeNull()
   })
 })

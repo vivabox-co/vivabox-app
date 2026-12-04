@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildContent, type BookingRow } from "./beneficiaryEmail"
+import { buildContent, renderHtml, renderText, type BookingRow } from "./beneficiaryEmail"
 
 // Réservation réelle à l'origine du bug : 3 dates proposées (28, 27, 30 nov.),
 // l'équipe a confirmé le samedi 28. L'email disait "viernes, 27".
@@ -45,8 +45,12 @@ describe("email de confirmation", () => {
 
   it("liste les dates demandées sans décalage dans l'email de réception", () => {
     const content = buildContent("booking_received", { ...KALLY, status: "requested" }, "Masaje", "Harmony Spa")
-    expect(row(content, "Fechas propuestas")).toBe(
-      "sábado, 28 de noviembre de 2026 · viernes, 27 de noviembre de 2026 · lunes, 30 de noviembre de 2026"
-    )
+    expect(content.list).toEqual({
+      title: "Fechas propuestas",
+      items: ["Sábado 28 de noviembre", "Viernes 27 de noviembre", "Lunes 30 de noviembre"],
+    })
+    const text = renderText("Hola,", content)
+    expect(text).toContain("1. Sábado 28 de noviembre\n2. Viernes 27 de noviembre")
+    expect(renderHtml("Hola,", content)).toContain("Lunes 30 de noviembre")
   })
 })

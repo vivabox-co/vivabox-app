@@ -3,12 +3,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
 import { raiseAlert } from "@/lib/services/securityAlert"
 import { sendBeneficiaryBookingEmail, type BookingEmailKind } from "@/lib/services/beneficiaryEmail"
+import { sendReviewRequestNow } from "@/lib/services/reviewRequest"
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // "booking_received" n'est pas exposé : il part de POST /api/booking
 // lui-même, ici tout de suite après l'insertion — jamais depuis l'extérieur.
-const ALLOWED_KINDS = ["confirmed", "alternative_proposed", "dates_unavailable"] as const
+const ALLOWED_KINDS = ["confirmed", "alternative_proposed", "dates_unavailable", "review_request"] as const
 
 function hasValidSecret(req: NextRequest) {
   const expected = process.env.INTERNAL_API_SECRET
@@ -25,10 +26,10 @@ function hasValidSecret(req: NextRequest) {
   return timingSafeEqual(a, b)
 }
 
-// Appelée par vivabox-operativo (serveur à serveur) juste après que l'équipe
-// a confirmé une réservation, proposé une date alternative, ou annulé faute
-// de disponibilité (voir src/app/reservas/actions.ts là-bas) — ces trois
-// transitions de statut n'ont jamais lieu dans ce repo. Le contenu et
+// Appelée par vivabox-operativo et Raoul (serveur à serveur) juste après que
+// l'équipe a confirmé une réservation, proposé une date alternative, annulé
+// faute de disponibilité ou marqué l'expérience terminée ("review_request") —
+// ces transitions de statut n'ont jamais lieu dans ce repo. Le contenu et
 // l'envoi de l'email restent ici, à un seul endroit, pour rester cohérents
 // avec "booking_received" et "welcome" qui partent déjà d'ici. Sans
 // INTERNAL_API_SECRET configuré, la route refuse tout.
@@ -51,7 +52,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "INVALID_KIND" }, { status: 400 })
     }
 
-    const sent = await sendBeneficiaryBookingEmail(getSupabase(), bookingId, kind as BookingEmailKind)
+    if (kind === "review_request") {
+      const result = await sendReviewRequestNow(getSupabase(), bookingId)
+      return NextResponse.json({ success: true, sent: result !== "failed", already: result === "already" })
+    }
+
+    // `resend: true` : bouton « Renvoyer » de Raoul.
+    const resendNonce = body.resend === true ? String(Date.now()) : undefined
+    const sent = await sendBeneficiaryBookingEmail(getSupabase(), bookingId, kind as BookingEmailKind, resendNonce)
 
     return NextResponse.json({ success: true, sent })
   } catch (error) {

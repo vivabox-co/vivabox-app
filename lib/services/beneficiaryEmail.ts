@@ -31,6 +31,8 @@ export type Content = {
   title: string
   paragraphs: string[]
   rows: [label: string, value: string][]
+  // Liste numérotée pleine largeur sous les lignes (dates proposées).
+  list?: { title: string; items: string[] }
   cta: { label: string; url: string } | null
   // Mise en page propre (voir reviewEmail.ts) : remplace le gabarit commun.
   rendered?: { html: string; text: string }
@@ -47,6 +49,36 @@ function extractHorario(message: string | null, isoDate: string | null): string 
   return resolveSlotDisplay(message, isoDate)
 }
 
+// "Miércoles 16 de diciembre" : forme courte, une date par ligne.
+export function formatOptionDate(isoDate: string): string {
+  const text = formatDateEs(isoDate).replace(",", "").replace(/ de \d{4}$/, "")
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function proposedDatesList(isoDates: string[]): Content["list"] {
+  if (!isoDates.length) return undefined
+  return { title: isoDates.length > 1 ? "Fechas propuestas" : "Fecha propuesta", items: isoDates.map(formatOptionDate) }
+}
+
+function renderListRows(list: NonNullable<Content["list"]>) {
+  const items = list.items
+    .map((item, i) => `
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 8px">
+            <tr>
+              <td width="26" height="26" align="center" valign="middle" style="width:26px;height:26px;border-radius:13px;background:#FF8406;font-size:13px;font-weight:700;color:#18140F">${i + 1}</td>
+              <td valign="middle" style="padding-left:12px;font-size:15px;line-height:1.4;color:#18140F"><strong>${escapeHtml(item)}</strong></td>
+            </tr>
+          </table>`)
+    .join("")
+
+  return `
+      <tr>
+        <td colspan="2" style="padding:12px 0 2px">
+          <div style="margin:0 0 10px;font-size:13px;color:#6B6B6B">${escapeHtml(list.title)}</div>${items}
+        </td>
+      </tr>`
+}
+
 export function renderHtml(greeting: string, content: Content) {
   if (content.rendered) return content.rendered.html
 
@@ -60,7 +92,7 @@ export function renderHtml(greeting: string, content: Content) {
         <td style="padding:6px 0;font-size:13px;color:#6B6B6B">${escapeHtml(label)}</td>
         <td style="padding:6px 0;font-size:14px;color:#18140F;text-align:right"><strong>${escapeHtml(value)}</strong></td>
       </tr>`)
-    .join("")
+    .join("") + (content.list ? renderListRows(content.list) : "")
 
   const button = content.cta
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px">
@@ -99,6 +131,7 @@ export function renderText(greeting: string, content: Content) {
     "",
     ...content.paragraphs.flatMap((p) => [p, ""]),
     ...content.rows.map(([label, value]) => `${label}: ${value}`),
+    ...(content.list ? [`${content.list.title}:`, ...content.list.items.map((item, i) => `${i + 1}. ${item}`)] : []),
     ...(content.cta ? ["", `${content.cta.label}: ${content.cta.url}`] : []),
     "",
     "¿Dudas? Responde este correo o escríbenos por WhatsApp.",
@@ -188,8 +221,7 @@ export function buildContent(kind: BookingEmailKind, booking: BookingRow, experi
   const trackingUrl = `${APP_URL}/reservar/seguimiento/${booking.id}`
 
   if (kind === "booking_received") {
-    const dates = (booking.requested_dates?.length ? booking.requested_dates : booking.requested_date ? [booking.requested_date] : [])
-      .map(formatDateEs)
+    const dates = booking.requested_dates?.length ? booking.requested_dates : booking.requested_date ? [booking.requested_date] : []
 
     return {
       subject: `Recibimos tu solicitud — ${experienceTitle}`,
@@ -200,9 +232,9 @@ export function buildContent(kind: BookingEmailKind, booking: BookingRow, experi
       ],
       rows: [
         ["Experiencia", experienceTitle],
-        ...(dates.length ? ([["Fechas propuestas", dates.join(" · ")]] as [string, string][]) : []),
         ...(booking.extra_people ? ([["Personas extra", String(booking.extra_people)]] as [string, string][]) : []),
       ],
+      list: proposedDatesList(dates),
       cta: { label: "Ver seguimiento", url: trackingUrl },
     }
   }
@@ -279,7 +311,10 @@ export function buildContent(kind: BookingEmailKind, booking: BookingRow, experi
 export async function sendBeneficiaryBookingEmail(
   supabase: SupabaseClient,
   bookingId: string,
-  kind: BookingEmailKind
+  kind: BookingEmailKind,
+  // Renvoi demandé par l'équipe : sans suffixe unique, Resend avalerait le
+  // second envoi (même clé d'idempotence pendant 24 h) en répondant "ok".
+  resendNonce?: string
 ): Promise<boolean> {
   try {
     const { data: booking, error: bookingError } = await supabase
@@ -355,7 +390,7 @@ export async function sendBeneficiaryBookingEmail(
         html: renderHtml(greeting, content),
         text: renderText(greeting, content),
       },
-      { idempotencyKey }
+      { idempotencyKey: resendNonce ? `${idempotencyKey}-resend-${resendNonce}` : idempotencyKey }
     )
 
     if (sendError) {

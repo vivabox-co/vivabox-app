@@ -6,9 +6,9 @@ import {
   firstName,
   renderHtml,
   renderText,
+  proposedDatesList,
   type Content,
 } from "./beneficiaryEmail"
-import { formatDateEs } from "@/lib/utils/formatDateEs"
 import { loadPublishedExperiences } from "./experienceCatalog"
 import { APP_URL } from "@/lib/constants/site"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
@@ -140,8 +140,7 @@ export async function sendGuardianBookingRequestEmail(
 
   const { booking, code, experienceTitle } = ctx
   const beneficiary = code.beneficiary_name || "Tu hijo/a"
-  const dates = (booking.requested_dates?.length ? booking.requested_dates : booking.requested_date ? [booking.requested_date] : [])
-    .map(formatDateEs)
+  const dates = booking.requested_dates?.length ? booking.requested_dates : booking.requested_date ? [booking.requested_date] : []
   const hours = booking.guardian_expires_at
     ? Math.max(1, Math.round((new Date(booking.guardian_expires_at).getTime() - Date.now()) / 3_600_000))
     : 48
@@ -155,9 +154,9 @@ export async function sendGuardianBookingRequestEmail(
     ],
     rows: [
       ["Experiencia", experienceTitle],
-      ...(dates.length ? ([["Fechas propuestas", dates.join(" · ")]] as [string, string][]) : []),
       ...(booking.extra_people ? ([["Personas extra", String(booking.extra_people)]] as [string, string][]) : []),
     ],
+    list: proposedDatesList(dates),
     cta: { label: "Revisar y confirmar", url: `${APP_URL}/adulto/${token}` },
   }
 
