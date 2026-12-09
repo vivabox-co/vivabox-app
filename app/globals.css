@@ -680,3 +680,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
     stroke-dashoffset: 0;
   }
 }
+
+/* Page cadeau (/r/<id>) : fond du formulaire en fondu pendant le glissement. */
+.vb-regalo-fondo {
+  position: fixed;
+  inset: 0;
+  animation: vb-regalo-fondo-in var(--vb-activation-duration, 500ms) ease both;
+}
+
+@keyframes vb-regalo-fondo-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}

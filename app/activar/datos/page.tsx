@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useUI } from "@/components/ui/UIContext"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
@@ -24,6 +24,7 @@ export default function DatosPage() {
   const [apellido, setApellido] = useState("")
   const [email, setEmail] = useState("")
   const [codigo, setCodigo] = useState("")
+  const [codigoPrellenado, setCodigoPrellenado] = useState(false)
   const [birth, setBirth] = useState<BirthParts>({ dia: "", mes: "", anio: "" })
   const [guardianNombre, setGuardianNombre] = useState("")
   const [guardianEmail, setGuardianEmail] = useState("")
@@ -40,9 +41,14 @@ export default function DatosPage() {
 
   // Code et nom pré-remplis depuis un e-ticket (voir /r/<id> et ActivarWelcome).
   // Restent en sessionStorage le temps de la session, et restent modifiables.
-  useEffect(() => {
+  // useLayoutEffect : rempli avant le premier affichage, pour que la page ne
+  // clignote pas vide après l'aperçu déjà rempli de la page cadeau.
+  useLayoutEffect(() => {
     const prefill = sessionStorage.getItem(CODE_PREFILL_KEY)
-    if (prefill) setCodigo(formatCode(prefill))
+    if (prefill) {
+      setCodigo(formatCode(prefill))
+      setCodigoPrellenado(true)
+    }
 
     const name = sessionStorage.getItem(NAME_PREFILL_KEY)
     if (name) {
@@ -239,6 +245,7 @@ console.log("activateData.error:", activateData?.error)
               error={error}
               loading={loading}
               disabled={leaving}
+              codigoPrellenado={codigoPrellenado}
               onCodigoChange={setCodigo}
               onNombreChange={setNombre}
               onApellidoChange={setApellido}

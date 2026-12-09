@@ -3,7 +3,7 @@ import Link from "next/link"
 import QRCode from "qrcode"
 import { getRegalo, recordRegaloView } from "@/lib/services/regalo"
 import { APP_URL } from "@/lib/constants/site"
-import ActivarButton from "./ActivarButton"
+import RegaloCard from "./RegaloCard"
 import { splitName } from "@/lib/utils/regaloPrefill"
 
 type Props = { params: Promise<{ id: string }> }
@@ -55,8 +55,8 @@ export default async function RegaloPage({ params }: Props) {
     color: { dark: "#152F40", light: "#ffffff" },
   })
 
-  return (
-    <Shell>
+  const intro = (
+    <>
       <Logos />
       <p style={eyebrow}>E-TICKET REGALO</p>
       <h1 style={title}>{splitName(regalo.recipientName).nombre}, esto es para ti</h1>
@@ -67,8 +67,11 @@ export default async function RegaloPage({ params }: Props) {
           : "una experiencia para vivir. Tú eliges cuál."}
       </p>
 
-      <ActivarButton code={regalo.codeNormalized} recipientName={regalo.recipientName} className="regalo-cta" style={button} />
+    </>
+  )
 
+  const outro = (
+    <>
       <div className="regalo-qr">
         <div style={qrPlate} dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <p style={qrHint}>Vivabox se activa desde el celular. Escanea este código con tu teléfono.</p>
@@ -85,7 +88,17 @@ export default async function RegaloPage({ params }: Props) {
           .regalo-qr { display: block; }
         }
       `}</style>
-    </Shell>
+    </>
+  )
+
+  return (
+    <RegaloCard
+      code={regalo.codeNormalized}
+      recipientName={regalo.recipientName}
+      styles={{ container, bgImage, bgOverlay, card, button }}
+      intro={intro}
+      outro={outro}
+    />
   )
 }
 

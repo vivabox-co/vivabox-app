@@ -28,6 +28,7 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
   const { setHideNav } = useUI()
   const [loading, setLoading] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [codigoPrellenado, setCodigoPrellenado] = useState(false)
   const { ref: nextCardRef, minHeight: nextCardMinHeight } = useNextCardMinHeight(leaving)
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
       return
     }
 
+    setCodigoPrellenado(sessionStorage.getItem("vb_codigo_prefill") !== null)
     setLoading(true)
     setTimeout(() => {
       setLeaving(true)
@@ -125,6 +127,7 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
                 error=""
                 loading={false}
                 disabled
+                codigoPrellenado={codigoPrellenado}
                 onCodigoChange={NOOP}
                 onNombreChange={NOOP}
                 onApellidoChange={NOOP}
