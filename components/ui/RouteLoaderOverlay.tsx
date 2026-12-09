@@ -25,7 +25,8 @@ import { useUI } from "./UIContext"
 // the reveal timer instead of just holding the same DOM open, which is what
 // caused the loader to flash and drop back to the old page mid-navigation.
 
-// Seules ces deux transitions ont déjà leur propre animation de glissement
+// Seules ces transitions (et la page cadeau /r/<id> vers le formulaire, voir
+// app/r/[id]/RegaloCard.tsx) ont déjà leur propre animation de glissement
 // de carte, codée directement dans la page de départ (voir handleContinue
 // dans app/activar/page.tsx et goToActivacionCompleta dans
 // app/activar/datos/page.tsx) : le loader générique y serait redondant.
@@ -39,6 +40,7 @@ const SUPPRESSED_ACTIVATION_HOPS: [string, string][] = [
 ]
 
 function isSuppressedActivationHop(prevPathname: string, pathname: string) {
+  if (prevPathname.startsWith("/r/") && pathname === "/activar/datos") return true
   return SUPPRESSED_ACTIVATION_HOPS.some(([from, to]) => prevPathname === from && pathname === to)
 }
 

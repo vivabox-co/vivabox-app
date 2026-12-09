@@ -31,6 +31,9 @@ export type DatosCardBodyProps = {
   error: string
   loading: boolean
   disabled?: boolean
+  // Code déjà rempli par un lien : « Está dentro de tu cajita » n'a plus de
+  // sens (et serait faux pour une box virtuelle).
+  codigoPrellenado?: boolean
   onCodigoChange: (value: string) => void
   onNombreChange: (value: string) => void
   onApellidoChange: (value: string) => void
@@ -54,6 +57,7 @@ export function DatosCardBody({
   error,
   loading,
   disabled,
+  codigoPrellenado,
   onCodigoChange,
   onNombreChange,
   onApellidoChange,
@@ -88,7 +92,7 @@ export function DatosCardBody({
 
           <CodigoInput value={codigo} onChange={onCodigoChange} />
 
-          <p style={helper}>Está dentro de tu cajita</p>
+          {!codigoPrellenado && <p style={helper}>Está dentro de tu cajita</p>}
         </div>
 
         {/* NOMBRE + APELLIDO — même ligne, ~50/50, comme demandé pour ne pas
