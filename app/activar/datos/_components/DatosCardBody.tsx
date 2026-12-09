@@ -6,7 +6,7 @@ import { BirthParts, EMPTY_BIRTH, NOOP_CHANGE } from "./shared"
 import { CodigoInput } from "./CodigoInput"
 import { BirthInput } from "./BirthInput"
 import { isFormComplete } from "./formHelpers"
-import { cardSoft, h1, section, label, helper, included, input, nameRow, inputHalf, dateLabel, dateError, guardianBox, guardianTitle, guardianText, errorText, consentLabel, consentCheckbox, consentLink, btnActive, btnDisabled } from "./styles"
+import { cardSoft, h1, section, label, helper, ownerNotice, included, input, nameRow, inputHalf, dateLabel, dateError, guardianBox, guardianTitle, guardianText, errorText, consentLabel, consentCheckbox, consentLink, btnActive, btnDisabled } from "./styles"
 
 /* ============================= */
 /* CARTE (contenu) — exportée : réutilisée telle quelle par
@@ -90,6 +90,13 @@ export function DatosCardBody({
 
           <p style={helper}>Está dentro de tu cajita</p>
         </div>
+
+        {/* AVERTISSEMENT — le code doit être activé par la personne qui vivra
+            l'expérience. Placé avant les champs personnels pour être lu avant
+            de les remplir. */}
+        <p style={ownerNotice}>
+          Activa este código solo si tú vas a disfrutar la experiencia. Si lo vas a regalar, deja que esa persona lo active con sus propios datos.
+        </p>
 
         {/* NOMBRE + APELLIDO — même ligne, ~50/50, comme demandé pour ne pas
             reprendre l'ancien champ unique "Nombre y apellido". */}
