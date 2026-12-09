@@ -97,20 +97,6 @@ export const helper = {
   marginTop: 4,
 }
 
-// Avertissement "active seulement si c'est pour toi" : ambre, pour être vu
-// sans se confondre avec une erreur (rouge).
-export const ownerNotice: React.CSSProperties = {
-  textAlign: "left",
-  fontSize: 13,
-  lineHeight: 1.45,
-  color: "#5c4300",
-  background: "#fff4d6",
-  border: "1px solid #f0d58c",
-  borderRadius: 12,
-  padding: "10px 12px",
-  margin: "0 0 12px",
-}
-
 export const included = {
   fontSize: 14,
   color: "#1f7a3a",
