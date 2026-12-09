@@ -8,4 +8,4 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const CARD_TRANSITION_MS = 600
 
 export const CODE_PREFIX = "VIVA-"
-export const CODE_PREFILL_KEY = "vb_codigo_prefill"
+export { CODE_PREFILL_KEY, NAME_PREFILL_KEY } from "@/lib/utils/regaloPrefill"

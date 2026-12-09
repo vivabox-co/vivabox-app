@@ -7,7 +7,7 @@ import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { useNextCardMinHeight } from "@/components/ui/useNextCardMinHeight"
 import { ActivatedCard } from "@/app/activacion-completa/page"
 import { toIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
-import { BirthParts, EMAIL_RE, CARD_TRANSITION_MS, CODE_PREFILL_KEY } from "./_components/shared"
+import { BirthParts, EMAIL_RE, CARD_TRANSITION_MS, CODE_PREFILL_KEY, NAME_PREFILL_KEY } from "./_components/shared"
 import { formatCode } from "./_components/CodigoInput"
 import { mapError } from "./_components/formHelpers"
 import { DatosCardBody } from "./_components/DatosCardBody"
@@ -38,11 +38,18 @@ export default function DatosPage() {
     return () => setHideNav(false)
   }, [])
 
-  // Code pré-rempli depuis un lien/QR de e-ticket (voir ActivarWelcome). Reste
-  // en sessionStorage le temps de la session, sans toucher aux autres champs.
+  // Code et nom pré-remplis depuis un e-ticket (voir /r/<id> et ActivarWelcome).
+  // Restent en sessionStorage le temps de la session, et restent modifiables.
   useEffect(() => {
     const prefill = sessionStorage.getItem(CODE_PREFILL_KEY)
     if (prefill) setCodigo(formatCode(prefill))
+
+    const name = sessionStorage.getItem(NAME_PREFILL_KEY)
+    if (name) {
+      const parts = JSON.parse(name)
+      setNombre(parts.nombre)
+      setApellido(parts.apellido)
+    }
   }, [])
 
   const goToActivacionCompleta = () => {
@@ -56,6 +63,7 @@ export default function DatosPage() {
     // qu'elle soit rejouée depuis zéro quand /activacion-completa monte sa
     // propre instance juste après (voir instantCheck côté cette page).
     sessionStorage.removeItem(CODE_PREFILL_KEY)
+    sessionStorage.removeItem(NAME_PREFILL_KEY)
     sessionStorage.setItem("vb_check_preview_played", "1")
     setLeaving(true)
     setTimeout(() => router.push("/activacion-completa"), CARD_TRANSITION_MS)

@@ -3,6 +3,8 @@ import Link from "next/link"
 import QRCode from "qrcode"
 import { getRegalo, recordRegaloView } from "@/lib/services/regalo"
 import { APP_URL } from "@/lib/constants/site"
+import ActivarButton from "./ActivarButton"
+import { splitName } from "@/lib/utils/regaloPrefill"
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -45,7 +47,6 @@ export default async function RegaloPage({ params }: Props) {
 
   await recordRegaloView(regalo.id)
 
-  const activarUrl = `/activar?code=${encodeURIComponent(regalo.codeNormalized)}`
   const code = (regalo.codeNormalized.match(/.{1,4}/g) || []).join("-")
   const qrSvg = await QRCode.toString(`${APP_URL}/r/${regalo.id}`, {
     type: "svg",
@@ -58,33 +59,24 @@ export default async function RegaloPage({ params }: Props) {
     <Shell>
       <Logos />
       <p style={eyebrow}>E-TICKET REGALO</p>
-      <h1 style={title}>Tienes una Vivabox</h1>
-      <p style={subtitle}>Una experiencia para vivir, pensada para ti.</p>
+      <h1 style={title}>{splitName(regalo.recipientName).nombre}, esto es para ti</h1>
+      <p style={subtitle}>
+        {splitName(regalo.senderName).nombre} te regala{" "}
+        {regalo.quantity > 1
+          ? `${regalo.quantity} experiencias para vivir. Tú eliges cuáles.`
+          : "una experiencia para vivir. Tú eliges cuál."}
+      </p>
 
-      <div style={details}>
-        <div>
-          <p style={label}>PARA</p>
-          <p style={nameBig}>{regalo.recipientName}</p>
-        </div>
-        <div>
-          <p style={label}>DE PARTE DE</p>
-          <p style={nameSmall}>{regalo.senderName}</p>
-        </div>
-      </div>
-      <div>
-        <p style={label}>CONTIENE</p>
-        <p style={nameSmall}>{regalo.quantity} Vivabox</p>
-      </div>
-
-      <p style={{ ...label, textAlign: "center", marginTop: 36 }}>TU CÓDIGO DE ACTIVACIÓN</p>
-      <div style={codeBox}>{code}</div>
-
-      <a href={activarUrl} className="regalo-cta" style={button}>Activar mi Vivabox</a>
+      <ActivarButton code={regalo.codeNormalized} recipientName={regalo.recipientName} className="regalo-cta" style={button} />
 
       <div className="regalo-qr">
         <div style={qrPlate} dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <p style={qrHint}>Vivabox se activa desde el celular. Escanea este código con tu teléfono.</p>
       </div>
+
+      <p style={codeLine}>
+        Tu código: <strong style={codeValue}>{code}</strong>
+      </p>
 
       <style>{`
         .regalo-qr { display: none; }
@@ -157,26 +149,14 @@ const card: React.CSSProperties = {
   WebkitBackdropFilter: "blur(14px)",
   color: NAVY,
 }
-const logos: React.CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 10, marginBottom: 30 }
+const logos: React.CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, marginBottom: 18 }
 const gift: React.CSSProperties = { height: 60, width: "auto", display: "block" }
-const wordmark: React.CSSProperties = { height: 40, width: "auto", display: "block" }
+const wordmark: React.CSSProperties = { height: 45, width: "auto", display: "block" }
 const eyebrow: React.CSSProperties = { textAlign: "center", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#FE842F", margin: 0 }
 const title: React.CSSProperties = { textAlign: "center", fontSize: 28, fontWeight: 700, lineHeight: 1.2, margin: "10px 0 8px" }
 const subtitle: React.CSSProperties = { textAlign: "center", fontSize: 14, color: GREY, margin: "0 0 32px" }
-const details: React.CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }
-const label: React.CSSProperties = { fontSize: 10.5, fontWeight: 700, letterSpacing: "0.06em", color: GREY, margin: "0 0 4px" }
-const nameBig: React.CSSProperties = { fontSize: 18, fontWeight: 700, margin: 0 }
-const nameSmall: React.CSSProperties = { fontSize: 15, fontWeight: 700, margin: 0 }
-const codeBox: React.CSSProperties = {
-  textAlign: "center",
-  fontSize: "clamp(22px, 7vw, 28px)",
-  fontWeight: 700,
-  letterSpacing: "0.02em",
-  padding: "16px 12px",
-  borderRadius: 18,
-  background: "rgba(255,255,255,0.92)",
-  marginBottom: 28,
-}
+const codeLine: React.CSSProperties = { textAlign: "center", fontSize: 13, color: GREY, margin: "18px 0 0" }
+const codeValue: React.CSSProperties = { color: NAVY, fontWeight: 600, letterSpacing: "0.02em", whiteSpace: "nowrap", userSelect: "all" }
 const button: React.CSSProperties = {
   display: "block",
   textAlign: "center",
