@@ -49,11 +49,11 @@ export function docNumberLooksValid(type: DocType | "", rawNumber: string): bool
 
 export const DIETARY_OPTIONS = [
   { value: "gluten", label: "Gluten" },
-  { value: "lactosa", label: "Lactosa" },
-  { value: "frutos_secos", label: "Frutos secos" },
+  { value: "lactosa", label: "Lácteos" },
+  { value: "frutos_secos", label: "Maní o frutos secos" },
   { value: "mariscos", label: "Mariscos" },
-  { value: "vegetariano", label: "Vegetariano" },
-  { value: "vegano", label: "Vegano" },
+  { value: "vegetariano", label: "Soy vegetariano" },
+  { value: "vegano", label: "Soy vegano" },
   // Réponse explicite « rien » : sans elle, une liste vide ne dirait pas si la question a été lue.
   { value: "ninguna", label: "Ninguna" },
 ] as const
@@ -123,9 +123,11 @@ export type GuestDetailsDraft = {
   companion: { nombre: string; apellido: string; document: PersonDocument }
   weightKg: string
   heightCm: string
-  hasMedical: boolean
+  hasMedical: boolean | null // null : pas encore répondu
   medicalDetail: string
-  pregnant: boolean
+  pregnant: boolean | null
+  dietaryHas: boolean | null // la réponse « No » est envoyée comme ["ninguna"]
+  dietaryOther: boolean
   dietary: string[]
   dietaryNote: string
   consent: boolean
@@ -140,9 +142,11 @@ export function emptyGuestDetails(): GuestDetailsDraft {
     companion: { nombre: "", apellido: "", document: { ...EMPTY_PERSON_DOCUMENT } },
     weightKg: "",
     heightCm: "",
-    hasMedical: false,
+    hasMedical: null,
     medicalDetail: "",
-    pregnant: false,
+    pregnant: null,
+    dietaryHas: null,
+    dietaryOther: false,
     dietary: [],
     dietaryNote: "",
     consent: false,
@@ -250,6 +254,7 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
   }
 
   if (req.medical) {
+    if (typeof raw.hasMedical !== "boolean") return null
     const has = raw.hasMedical === true
     const detail = str(raw.medicalDetail, 300)
     if (has && !detail) return null
@@ -257,6 +262,7 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
   }
 
   if (req.pregnancy) {
+    if (typeof raw.pregnant !== "boolean") return null
     out.pregnant = raw.pregnant === true
   }
 
@@ -275,7 +281,32 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
   return out
 }
 
+// Ce qu'il reste à remplir, dans l'ordre du formulaire : affiché sous le bouton d'envoi.
+export function missingAnswers(req: BookingRequirements, d: GuestDetailsDraft): string[] {
+  if (!hasAnyRequirement(req)) return []
+  const missing: string[] = []
+  if (req.document && !parseDocument(d.document)) missing.push("tu documento")
+  if (req.body && (parseNumber(d.weightKg, 20, 250) === null || parseNumber(d.heightCm, 80, 250) === null)) {
+    missing.push("peso y estatura")
+  }
+  if (req.medical) {
+    if (d.hasMedical === null) missing.push("salud")
+    else if (d.hasMedical && !d.medicalDetail.trim()) missing.push("cuál es tu condición")
+  }
+  if (req.pregnancy && d.pregnant === null) missing.push("embarazo")
+  if (req.dietary) {
+    const note = d.dietaryNote.trim()
+    if (d.dietaryHas === null) missing.push("alergias")
+    else if (d.dietaryHas && ((d.dietaryOther && !note) || (d.dietary.length === 0 && !note))) {
+      missing.push("cuál es tu alergia o restricción")
+    }
+  }
+  if (!d.consent) missing.push("la autorización de datos")
+  return missing
+}
+
 // Même règle côté client pour activer/désactiver le bouton d'envoi.
 export function isGuestDetailsComplete(req: BookingRequirements, draft: GuestDetailsDraft): boolean {
-  return parseGuestDetails(req, draft) !== null || !hasAnyRequirement(req)
+  if (!hasAnyRequirement(req)) return true
+  return missingAnswers(req, draft).length === 0 && parseGuestDetails(req, draft) !== null
 }

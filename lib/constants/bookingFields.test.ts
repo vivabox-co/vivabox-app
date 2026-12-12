@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { getBookingRequirements, hasAnyRequirement, parseGuestDetails } from "./bookingFields"
+import {
+  emptyGuestDetails,
+  getBookingRequirements,
+  hasAnyRequirement,
+  isGuestDetailsComplete,
+  missingAnswers,
+  parseGuestDetails,
+} from "./bookingFields"
 
 const doc = { type: "CC", number: "1.020.345.678" }
 
@@ -64,5 +71,21 @@ describe("parseGuestDetails", () => {
     expect(parseGuestDetails(g, { consent: true, dietary: [] })).toBeNull()
     expect(parseGuestDetails(g, { consent: true, dietary: ["ninguna"] })?.dietary).toEqual({ tags: ["ninguna"] })
     expect(parseGuestDetails(g, { consent: true, dietary: ["ninguna", "gluten"] })?.dietary).toEqual({ tags: ["gluten"] })
+  })
+})
+
+describe("réponses obligatoires", () => {
+  it("santé et grossesse : une réponse oui ou non est exigée", () => {
+    const req = getBookingRequirements("bienestar", "x", 1)
+    expect(parseGuestDetails(req, { consent: true })).toBeNull()
+    expect(parseGuestDetails(req, { consent: true, hasMedical: false, pregnant: false })?.medical).toEqual({ has: false })
+  })
+  it("dit ce qui manque, puis plus rien", () => {
+    const req = getBookingRequirements("gastro", "x", 1)
+    const d = { ...emptyGuestDetails(), consent: true }
+    expect(missingAnswers(req, d)).toEqual(["alergias"])
+    expect(missingAnswers(req, { ...d, dietaryHas: true })).toEqual(["cuál es tu alergia o restricción"])
+    expect(missingAnswers(req, { ...d, dietaryHas: true, dietary: ["gluten"], dietaryOther: true })).toHaveLength(1)
+    expect(isGuestDetailsComplete(req, { ...d, dietaryHas: false, dietary: ["ninguna"] })).toBe(true)
   })
 })
