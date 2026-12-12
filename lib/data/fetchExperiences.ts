@@ -143,7 +143,7 @@ function mapRow(row: Record<string, string>): Experience | null {
       allowed: toBool(row.permite_extra),
       maxExtraPeople: toNumber(row.max_personas_extra),
       requiresManualApproval: toBool(row.extra_requiere_aprobacion),
-      note: clean(row.nota_extra) || undefined,
+      // nota_extra no se expone: son notas internas (precios, proveedor).
     },
   }
 }

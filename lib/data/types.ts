@@ -41,7 +41,6 @@ type ExtraPersonOption = {
   allowed: boolean
   maxExtraPeople?: number
   requiresManualApproval?: boolean
-  note?: string
 }
 
 /* ================================

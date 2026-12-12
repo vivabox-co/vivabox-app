@@ -9,7 +9,7 @@ import BrandRibbon from "@/components/ui/BrandRibbon"
 import BrandDots from "@/components/ui/BrandDots"
 import { formatPrice } from "@/lib/utils/formatPrice"
 import { categoryColors } from "@/lib/map/categoryColors"
-import { EXTRA_PERSON_PRICE_COP } from "@/lib/constants/pricing"
+import { clampExtraPeople, getBaseCapacity, getExtraPersonPrice, getMaxExtraPeople } from "@/lib/constants/pricing"
 import { MAX_DATES, ALL_HOURS, formatDateChip } from "./_components/shared"
 import { OneDateWarningModal } from "./_components/OneDateWarningModal"
 import { FechasCard } from "./_components/FechasCard"
@@ -21,7 +21,7 @@ export default function FechasPage() {
     setHideNav,
     reservationDates: selectedDates,
     setReservationDates: setSelectedDates,
-    reservationExtraPeople: extraPeople,
+    reservationExtraPeople: savedExtraPeople,
     setReservationExtraPeople: setExtraPeople,
     reservationHours: hours,
     setReservationHours: setHours,
@@ -81,10 +81,12 @@ export default function FechasPage() {
 
   // La cantidad de base viene del producto (format), pas d'un choix libre —
   // seul le nombre de personnes EN PLUS (si l'expérience le permet) est
-  // ajustable, sans plafond : chaque personne extra passe par validation du
-  // prestador et implique un coût additionnel (géré hors app).
-  const baseCapacity = exp.format === "duo" || exp.format === "solo o duo" ? 2 : 1
+  // ajustable, dans la limite de la fiche.
+  const baseCapacity = getBaseCapacity(exp)
   const extraAllowed = !!exp.extraPeopleOption?.allowed
+  const extraPeople = clampExtraPeople(exp, savedExtraPeople)
+  const extraPrice = getExtraPersonPrice(exp)
+  const extraMaxed = extraPeople >= getMaxExtraPeople(exp)
   const totalPeople = baseCapacity + extraPeople
 
   const photos = [exp.image, ...(exp.gallery || [])].filter(
@@ -229,19 +231,22 @@ export default function FechasPage() {
                 <span style={extraCount}>
                   {extraPeople === 0 ? "Sin personas extra" : `${extraPeople} persona${extraPeople > 1 ? "s" : ""} extra`}
                 </span>
-                <button onClick={() => setExtraPeople(extraPeople + 1)} style={extraBtn}>
+                <button
+                  onClick={() => setExtraPeople(extraPeople + 1)}
+                  disabled={extraMaxed}
+                  style={{ ...extraBtn, opacity: extraMaxed ? 0.3 : 1 }}
+                >
                   +
                 </button>
               </div>
               {extraPeople > 0 && (
                 <p style={extraPriceNote}>
-                  {extraPeople} persona{extraPeople > 1 ? "s" : ""} extra × ${formatPrice(EXTRA_PERSON_PRICE_COP)} = $
-                  {formatPrice(extraPeople * EXTRA_PERSON_PRICE_COP)}
+                  {extraPeople} persona{extraPeople > 1 ? "s" : ""} extra × ${formatPrice(extraPrice)} = $
+                  {formatPrice(extraPeople * extraPrice)}
                 </p>
               )}
               <p style={personasNote}>
                 Las personas adicionales están sujetas a disponibilidad. El costo se paga una vez confirmada tu reserva.
-                {exp.extraPeopleOption?.note ? ` ${exp.extraPeopleOption.note}` : ""}
               </p>
             </>
           )}
