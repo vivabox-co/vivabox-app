@@ -325,7 +325,7 @@ export default function ConfirmarReservaPage() {
         requirements={requirements}
         value={guestDetails}
         onChange={setGuestDetails}
-        hasMenus={menus.length > 0}
+        totalPeople={totalPeople}
         hideVegetarian={menus.some((m) => m.label.toLowerCase().startsWith("vegetarian"))}
       />
 
