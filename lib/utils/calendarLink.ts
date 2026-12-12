@@ -26,7 +26,7 @@ export function guessStartHour(time: string): { hour: number; minute: number } {
   return { hour: 9, minute: 0 } // "Mañana" ou horaire inconnu
 }
 
-export function buildCalendarLink(date: string, time: string, title: string): string {
+export function buildCalendarLink(date: string, time: string, title: string, location?: string): string {
   const [year, month, day] = date.split("-").map(Number)
   if (!year || !month || !day) return ""
 
@@ -44,6 +44,7 @@ export function buildCalendarLink(date: string, time: string, title: string): st
     details: "Reservado a través de Vivabox.",
     ctz: "America/Bogota",
   })
+  if (location) params.set("location", location)
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`
 }

@@ -9,6 +9,9 @@ import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
 import { loadPublishedExperiences } from "./experienceCatalog"
 import { maskCode } from "@/lib/utils/maskCode"
+import { arrivalSections, buildPlace, type InfoSection, type Place } from "@/lib/utils/arrivalInfo"
+import { buildCalendarLink } from "@/lib/utils/calendarLink"
+import { loadExperienceAddress } from "./experienceAddress"
 
 // Emails transactionnels envoyés au BÉNÉFICIAIRE (celui qui active le code et
 // réserve — pas l'acheteur, voir buyerEmail.ts côté site vitrine). Envoyés
@@ -34,6 +37,10 @@ export type Content = {
   // Liste numérotée pleine largeur sous les lignes (dates proposées).
   list?: { title: string; items: string[] }
   cta: { label: string; url: string } | null
+  // E-mail de confirmation : lieu, consignes et liens secondaires.
+  place?: Place | null
+  sections?: InfoSection[]
+  links?: { label: string; url: string }[]
   // Mise en page propre (voir reviewEmail.ts) : remplace le gabarit commun.
   rendered?: { html: string; text: string }
 }
@@ -79,6 +86,25 @@ function renderListRows(list: NonNullable<Content["list"]>) {
       </tr>`
 }
 
+const SECTION_TITLE = "margin:22px 0 8px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#C9660A"
+
+function renderButtonLink({ label, url }: { label: string; url: string }) {
+  return `<a href="${escapeHtml(url)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 16px;border-radius:11px;background:#F3EFEA;font-size:14px;font-weight:600;color:#18140F;text-decoration:none">${escapeHtml(label)}</a>`
+}
+
+function renderArrival(content: Content) {
+  const place = content.place
+    ? `<p style="${SECTION_TITLE}">Cómo llegar</p>
+        <p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#18140F"><strong>${escapeHtml(content.place.name)}</strong><br>${escapeHtml(content.place.address)}</p>
+        ${renderButtonLink({ label: "Google Maps", url: content.place.mapsUrl })}${renderButtonLink({ label: "Waze", url: content.place.wazeUrl })}`
+    : ""
+  const sections = (content.sections ?? [])
+    .map((s) => `<p style="${SECTION_TITLE}">${escapeHtml(s.title)}</p>
+        <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:#1C1C1C">${s.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`)
+    .join("")
+  return place + sections
+}
+
 export function renderHtml(greeting: string, content: Content) {
   if (content.rendered) return content.rendered.html
 
@@ -112,7 +138,9 @@ export function renderHtml(greeting: string, content: Content) {
         <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1C1C1C">${escapeHtml(greeting)}</p>
         ${paragraphs}
         ${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;padding:8px 16px;background:#FFF4EC;border-radius:14px">${rows}</table>` : ""}
+        ${renderArrival(content)}
         ${button}
+        ${content.links?.length ? `<div style="margin:0 0 16px">${content.links.map(renderButtonLink).join("")}</div>` : ""}
         <p style="margin:0;font-size:13px;line-height:1.6;color:#6B6B6B">
           ¿Dudas? Responde este correo o <a href="${help}" style="color:#E67705">escríbenos por WhatsApp</a>.
         </p>
@@ -132,7 +160,12 @@ export function renderText(greeting: string, content: Content) {
     ...content.paragraphs.flatMap((p) => [p, ""]),
     ...content.rows.map(([label, value]) => `${label}: ${value}`),
     ...(content.list ? [`${content.list.title}:`, ...content.list.items.map((item, i) => `${i + 1}. ${item}`)] : []),
+    ...(content.place
+      ? ["", "Cómo llegar:", content.place.name, content.place.address, `Google Maps: ${content.place.mapsUrl}`, `Waze: ${content.place.wazeUrl}`]
+      : []),
+    ...(content.sections ?? []).flatMap((s) => ["", `${s.title}:`, ...s.lines.map((l) => `- ${l}`)]),
     ...(content.cta ? ["", `${content.cta.label}: ${content.cta.url}`] : []),
+    ...(content.links ?? []).map((l) => `${l.label}: ${l.url}`),
     "",
     "¿Dudas? Responde este correo o escríbenos por WhatsApp.",
   ].join("\n")
@@ -217,7 +250,22 @@ function matchesKind(kind: BookingEmailKind, status: string): boolean {
   return true // booking_received : n'importe quel statut juste après création
 }
 
-export function buildContent(kind: BookingEmailKind, booking: BookingRow, experienceTitle: string, providerName: string): Content {
+export type ArrivalExtras = {
+  address: string | null
+  firstName: string
+  category?: string
+  includes?: string[]
+  requirements?: string[]
+  importantToKnow?: string[]
+}
+
+export function buildContent(
+  kind: BookingEmailKind,
+  booking: BookingRow,
+  experienceTitle: string,
+  providerName: string,
+  extras?: ArrivalExtras
+): Content {
   const trackingUrl = `${APP_URL}/reservar/seguimiento/${booking.id}`
 
   if (kind === "booking_received") {
@@ -250,7 +298,17 @@ export function buildContent(kind: BookingEmailKind, booking: BookingRow, experi
 
     const needsExtraPayment = (booking.extra_people ?? 0) > 0 && booking.extra_payment_status === "pending"
 
+    const place = extras ? buildPlace(providerName, extras.address, experienceTitle) : null
+    // Sans heure connue, le lien inventerait un rendez-vous à 9 h : pas de bouton.
+    const calendarUrl =
+      horario && booking.requested_date
+        ? buildCalendarLink(booking.requested_date, horario, experienceTitle, place?.address)
+        : ""
+
     return {
+      place,
+      sections: extras ? arrivalSections({ ...extras, place }) : [],
+      links: calendarUrl ? [{ label: "Añadir al calendario", url: calendarUrl }] : [],
       subject: `¡Reserva confirmada! — ${experienceTitle}`,
       title: "¡Tu reserva fue confirmada!",
       paragraphs: [
@@ -357,18 +415,29 @@ export async function sendBeneficiaryBookingEmail(
     // aller-retour HTTP interne vers notre propre déploiement.
     let experienceTitle = booking.experience_code
     let providerName = ""
+    const extras: ArrivalExtras = {
+      address: kind === "confirmed" ? await loadExperienceAddress(supabase, booking.experience_code) : null,
+      firstName: firstName(activationCode.beneficiary_name || ""),
+    }
     try {
       const experiences = await loadPublishedExperiences()
       const match = experiences.find((e) => e.id === booking.experience_code)
       if (match) {
         experienceTitle = match.title
         providerName = match.providerName
+        extras.category = match.category
+        extras.includes = match.includes
+        extras.requirements = match.requirements
+        extras.importantToKnow = match.importantToKnow
       }
     } catch (snapshotError) {
       console.error("BENEFICIARY EMAIL EXPERIENCE SNAPSHOT ERROR:", snapshotError)
     }
 
-    const content = buildContent(kind, booking, experienceTitle, providerName)
+    // Sans fiche catalogue, impossible de savoir si c'est à domicile : pas d'adresse.
+    if (experienceTitle === booking.experience_code) extras.address = null
+
+    const content = buildContent(kind, booking, experienceTitle, providerName, extras)
     const greeting = firstName(activationCode.beneficiary_name || "") ? `Hola ${firstName(activationCode.beneficiary_name || "")},` : "Hola,"
 
     // Clé d'idempotence Resend (ignore un second envoi identique pendant

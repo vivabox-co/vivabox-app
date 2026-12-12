@@ -17,6 +17,7 @@ import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 import { getWhatsAppLink } from "@/lib/constants/contact"
 import { Booking } from "@/lib/data/types/booking"
 import { Experience } from "@/lib/data/types"
+import { ArrivalInfo } from "./_components/ArrivalInfo"
 import { ExtraPeoplePaymentCard } from "./_components/ExtraPeoplePaymentCard"
 import { GuardianPendingCard } from "./_components/GuardianPendingCard"
 import { AlternativeProposalStep } from "./_components/AlternativeProposalStep"
@@ -458,7 +459,7 @@ export default function SeguimientoPage() {
         ? { title: "Esta solicitud no fue autorizada", subtitle: `${guardianFirst} no autorizó esta reserva. Tu código sigue activo: puedes elegir otra experiencia.` }
         : { title: "La solicitud venció", subtitle: `${guardianFirst} no alcanzó a confirmar a tiempo. Tu código sigue activo: puedes volver a elegir.` }
       : HEADER_COPY[status]
-  const calendarLink = status === "confirmed" ? buildCalendarLink(booking.date, booking.time, exp.title) : ""
+  const calendarLink = status === "confirmed" ? buildCalendarLink(booking.date, booking.time, exp.title, booking.place?.address) : ""
   // Affichage seulement : jamais l'ISO brut ("2026-08-26") dans la carte —
   // buildCalendarLink ci-dessus continue de recevoir booking.date tel quel.
   const displayDate = booking.date
@@ -579,6 +580,10 @@ export default function SeguimientoPage() {
             <p style={{ marginTop: 10, fontSize: 13, color: "#B42318", textAlign: "center" }}>{actionError}</p>
           )}
         </div>
+      )}
+
+      {status === "confirmed" && (
+        <ArrivalInfo place={booking.place ?? null} firstName={booking.beneficiaryFirstName ?? ""} experience={realExperience} />
       )}
 
       {calendarLink && (

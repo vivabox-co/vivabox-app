@@ -7,6 +7,8 @@ import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import type { Experience } from "@/lib/data/types"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
+import { buildPlace } from "@/lib/utils/arrivalInfo"
+import { loadExperienceAddress } from "@/lib/services/experienceAddress"
 import { safeEqualSecret } from "@/lib/utils/secretCompare"
 
 // bookings.status (Supabase) → BookingStatus attendu par le front
@@ -114,6 +116,24 @@ export async function GET(
       }
     } catch (snapshotError) {
       console.error("BOOKING GET EXPERIENCE SNAPSHOT ERROR:", snapshotError)
+    }
+
+    // Lieu et prénom : seulement une fois la réservation confirmée.
+    let place = null
+    let beneficiaryFirstName = ""
+    // Sans fiche catalogue, impossible de savoir si c'est à domicile : pas d'adresse.
+    if ((booking.status === "confirmed" || booking.status === "completed") && experienceSnapshot.title) {
+      place = buildPlace(
+        experienceSnapshot.providerName ?? "",
+        await loadExperienceAddress(supabase, booking.experience_code),
+        experienceSnapshot.title ?? ""
+      )
+      const { data: nameRow } = await supabase
+        .from("activation_codes")
+        .select("beneficiary_name")
+        .eq("id", booking.activation_code_id)
+        .maybeSingle<{ beneficiary_name: string | null }>()
+      beneficiaryFirstName = nameRow?.beneficiary_name?.trim().split(/\s+/)[0] ?? ""
     }
 
     // Le créneau horaire est replié dans `message` à la création (pas de
@@ -238,6 +258,8 @@ export async function GET(
         experienceId: booking.experience_code,
         date: booking.requested_date ?? "",
         time: displayTime,
+        place,
+        beneficiaryFirstName,
         status: derivedStatus,
         createdAt: booking.created_at,
         requestedSeenAt,
