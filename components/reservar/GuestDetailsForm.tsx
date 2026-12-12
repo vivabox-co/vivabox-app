@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, ChevronDown, ChevronUp, HeartHandshake, IdCard, Salad, ShieldCheck, Users } from "lucide-react"
+import { Check, ChevronDown, ChevronUp, HeartHandshake, IdCard, ShieldCheck, Users } from "lucide-react"
 import {
   DIETARY_OPTIONS,
   DOC_TYPES,
@@ -118,21 +118,45 @@ export function DocumentFields({
   )
 }
 
-function Toggle({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+function YesNo({
+  label,
+  no,
+  yes,
+  value,
+  onPick,
+}: {
+  label: string
+  no: string
+  yes: string
+  value: boolean | null
+  onPick: (yes: boolean) => void
+}) {
   return (
-    <div style={toggleRow}>
-      <span>{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        onClick={onToggle}
-        style={{ ...track, background: on ? "#152F40" : "#D0D0D0" }}
-      >
-        <span style={{ ...thumb, left: on ? 15 : 2 }} />
-      </button>
+    <div role="group" aria-label={label}>
+      <p style={question}>{label}</p>
+      <div style={yesNoRow}>
+        {[false, true].map((v) => (
+          <button
+            key={String(v)}
+            type="button"
+            aria-pressed={value === v}
+            onClick={() => onPick(v)}
+            style={value === v ? answerOn : answer}
+          >
+            {v ? yes : no}
+          </button>
+        ))}
+      </div>
     </div>
+  )
+}
+
+function CheckRow({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} onClick={onToggle} style={checkRow}>
+      <span style={on ? boxOn : box}>{on && <Check size={15} strokeWidth={3} />}</span>
+      {label}
+    </button>
   )
 }
 
@@ -236,17 +260,19 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
 
           {r.medical && (
             <>
-              <Toggle
-                label="¿Tienes alguna condición médica o lesión?"
-                on={value.hasMedical}
-                onToggle={() => set({ hasMedical: !value.hasMedical })}
+              <YesNo
+                label="¿Alguna lesión o condición de salud que debamos saber?"
+                no="No, ninguna"
+                yes="Sí, tengo"
+                value={value.hasMedical}
+                onPick={(has) => set({ hasMedical: has })}
               />
               {value.hasMedical && (
                 <input
                   value={value.medicalDetail}
                   onChange={(e) => set({ medicalDetail: e.target.value })}
                   placeholder="Cuéntanos cuál (ej. rodilla operada)"
-                  style={input}
+                  style={{ ...input, marginTop: 12 }}
                 />
               )}
               <p style={helperText}>
@@ -257,11 +283,15 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
 
           {r.pregnancy && (
             <>
-              <Toggle
-                label="Estoy embarazada"
-                on={value.pregnant}
-                onToggle={() => set({ pregnant: !value.pregnant })}
-              />
+              <div style={{ marginTop: 16 }}>
+                <YesNo
+                  label="¿Estás embarazada?"
+                  no="No"
+                  yes="Sí"
+                  value={value.pregnant}
+                  onPick={(pregnant) => set({ pregnant })}
+                />
+              </div>
               <p style={helperText}>El lugar lo pide para adaptar o evitar ciertas actividades.</p>
             </>
           )}
@@ -270,43 +300,51 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
 
       {r.dietary && (
         <section style={section}>
-          <h2 style={sectionTitle}>
-            <Salad size={17} style={sectionTitleIcon} />
-            Intolerancias y alergias
-          </h2>
-          <div style={chipRow}>
-            {DIETARY_OPTIONS.map((o) => {
-              const on = value.dietary.includes(o.value)
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    if (on) set({ dietary: value.dietary.filter((d) => d !== o.value) })
-                    else if (o.value === "ninguna") set({ dietary: [o.value], dietaryNote: "" })
-                    else set({ dietary: [...value.dietary.filter((d) => d !== "ninguna"), o.value] })
-                  }}
-                  style={on ? chipOn : chip}
-                >
-                  {o.label}
-                </button>
+          <YesNo
+            label="¿Tienes alguna alergia o restricción al comer?"
+            no="No, como de todo"
+            yes="Sí, tengo"
+            value={value.dietaryHas}
+            onPick={(has) =>
+              set(
+                has
+                  ? { dietaryHas: true, dietary: value.dietary.filter((d) => d !== "ninguna") }
+                  : { dietaryHas: false, dietary: ["ninguna"], dietaryNote: "", dietaryOther: false }
               )
-            })}
-          </div>
-          <label style={fieldLabel}>Algo más que debamos saber</label>
-          <input
-            value={value.dietaryNote}
-            onChange={(e) =>
-              set({
-                dietaryNote: e.target.value,
-                ...(e.target.value ? { dietary: value.dietary.filter((d) => d !== "ninguna") } : {}),
-              })
             }
-            placeholder="Ej. alergia al maní"
-            style={input}
           />
-          <p style={helperText}>Marca al menos una opción; si no tienes ninguna, marca «Ninguna». El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
+          {value.dietaryHas && (
+            <div style={checkList}>
+              {DIETARY_OPTIONS.filter((o) => o.value !== "ninguna").map((o) => {
+                const on = value.dietary.includes(o.value)
+                return (
+                  <CheckRow
+                    key={o.value}
+                    label={o.label}
+                    on={on}
+                    onToggle={() =>
+                      set({ dietary: on ? value.dietary.filter((d) => d !== o.value) : [...value.dietary, o.value] })
+                    }
+                  />
+                )
+              })}
+              <CheckRow
+                label="Otra cosa"
+                on={value.dietaryOther}
+                onToggle={() => set({ dietaryOther: !value.dietaryOther, dietaryNote: "" })}
+              />
+              {value.dietaryOther && (
+                <input
+                  value={value.dietaryNote}
+                  onChange={(e) => set({ dietaryNote: e.target.value })}
+                  aria-label="Cuéntanos cuál"
+                  placeholder="Cuéntanos cuál (ej. alergia al huevo)"
+                  style={input}
+                />
+              )}
+            </div>
+          )}
+          <p style={helperText}>El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
         </section>
       )}
 
@@ -418,50 +456,49 @@ const warnText: React.CSSProperties = { margin: "8px 0 0", fontSize: 12.5, color
 
 const optionalTag: React.CSSProperties = { fontSize: 13, fontWeight: 500, color: "#999" }
 
-const chipRow: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 8 }
+const question: React.CSSProperties = { margin: "0 0 12px", fontSize: 16.5, fontWeight: 700, lineHeight: 1.3, color: "#152F40" }
 
-const chip: React.CSSProperties = {
-  padding: "8px 14px",
-  borderRadius: 999,
-  border: "1px solid #D0D0D0",
+const yesNoRow: React.CSSProperties = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }
+
+const answer: React.CSSProperties = {
+  padding: "13px 6px",
+  borderRadius: 12,
+  border: "1.5px solid #DCD9D2",
   background: "#fff",
-  color: "#6B7280",
-  fontSize: 13,
+  color: "#152F40",
+  fontSize: 14.5,
   fontWeight: 600,
   cursor: "pointer",
 }
+const answerOn: React.CSSProperties = { ...answer, border: "1.5px solid #152F40", background: "#152F40", color: "#fff" }
 
-const chipOn: React.CSSProperties = { ...chip, background: "#152F40", borderColor: "#152F40", color: "#fff" }
+const checkList: React.CSSProperties = { marginTop: 12, paddingTop: 4, borderTop: "1px solid #F0EEE9" }
 
-const toggleRow: React.CSSProperties = {
+const checkRow: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
-  justifyContent: "space-between",
   gap: 12,
-  padding: "10px 0",
-  fontSize: 14.5,
-  color: "#152F40",
-}
-
-const track: React.CSSProperties = {
-  position: "relative",
-  width: 32,
-  height: 19,
-  borderRadius: 10,
+  width: "100%",
+  padding: "11px 0",
   border: "none",
-  padding: 0,
-  flexShrink: 0,
+  background: "none",
+  color: "#152F40",
+  fontSize: 15,
+  textAlign: "left",
   cursor: "pointer",
 }
 
-const thumb: React.CSSProperties = {
-  position: "absolute",
-  top: 2,
-  width: 15,
-  height: 15,
-  borderRadius: "50%",
-  background: "#fff",
+const box: React.CSSProperties = {
+  width: 22,
+  height: 22,
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  borderRadius: 7,
+  border: "1.5px solid #C9C6BF",
+  color: "#fff",
 }
+const boxOn: React.CSSProperties = { ...box, border: "1.5px solid #152F40", background: "#152F40" }
 
 const consentRow: React.CSSProperties = {
   display: "flex",
