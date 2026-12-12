@@ -9,6 +9,8 @@ import ExperienceSummaryCard from "@/components/list/ExperienceSummaryCard"
 import PhoneNumberField from "@/components/ui/PhoneNumberField"
 import GuestDetailsForm from "@/components/reservar/GuestDetailsForm"
 import MenuPicker from "@/components/menus/MenuPicker"
+import type { MenuOption } from "@/lib/constants/menus"
+import { fetchExperiences } from "@/lib/data/fetchExperiences"
 import {
   emptyGuestDetails,
   getBookingRequirements,
@@ -103,6 +105,20 @@ export default function ConfirmarReservaPage() {
 
   usePageReady(!loadingName)
 
+  // L'expérience choisie est gardée dans le navigateur : la carte des menus est
+  // relue dans le catalogue, sinon un menu ajouté ou changé depuis bloque l'envoi.
+  const experienceId = selectedExperience?.id
+  const [freshMenus, setFreshMenus] = useState<MenuOption[]>()
+  useEffect(() => {
+    if (!experienceId) return
+    fetchExperiences()
+      .then((list) => {
+        const found = list.find((e) => e.id === experienceId)
+        if (found) setFreshMenus(found.menus ?? [])
+      })
+      .catch(() => {})
+  }, [experienceId])
+
   // Sans expérience choisie ou sans fechas (arrivée directe sur l'URL, refresh
   // ayant vidé le contexte...), il n'y a rien à confirmer — retour à l'étape
   // qui produit ces données.
@@ -123,7 +139,7 @@ export default function ConfirmarReservaPage() {
 
   const requirements = getBookingRequirements(exp.category, exp.activity_key, totalPeople)
   // Une case par personne ; suit le nombre de personnes choisi à l'étape d'avant.
-  const menus = exp.menus ?? []
+  const menus = freshMenus ?? exp.menus ?? []
   const picks = menus.length ? Array.from({ length: totalPeople }, (_, i) => menuPicks[i] ?? null) : []
   const missingMenus = picks.filter((p) => !p).length
   const isFormComplete = whatsappValid && missingMenus === 0 && isGuestDetailsComplete(requirements, guestDetails)
