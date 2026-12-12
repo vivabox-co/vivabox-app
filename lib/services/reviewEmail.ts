@@ -94,7 +94,7 @@ export function buildReviewEmail({ kind, firstName, experienceTitle, image, revi
         <div style="background:#FFFCF9;border-radius:20px">
           ${hero}
           <div style="padding:22px 20px 24px">
-            <img src="${LOGO_URL}" alt="Vivabox" width="150" style="display:block;border:0;width:150px;height:auto;margin:0 0 16px -9px;font-size:18px;font-weight:700;color:#FF8406">
+            <img src="${LOGO_URL}" alt="Vivabox" width="150" style="display:block;border:0;width:150px;height:auto;margin:0 0 36px -9px;font-size:18px;font-weight:700;color:#FF8406">
             <h1 style="margin:0 0 12px;font-size:25px;line-height:1.22;color:${NAVY}">${escapeHtml(title)}</h1>
             ${intro}
             ${moodTable(reviewUrl)}
