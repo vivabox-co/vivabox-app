@@ -4,6 +4,8 @@
 // demander un champ de plus à une catégorie, il suffit de modifier
 // getBookingRequirements().
 
+import type { StoredMenuChoice } from "./menus"
+
 export const DOC_TYPES = [
   { value: "CC", label: "CC", hint: "Cédula de ciudadanía" },
   { value: "CE", label: "CE", hint: "Cédula de extranjería" },
@@ -164,6 +166,8 @@ export type GuestDetails = {
   medical?: { has: boolean; detail?: string }
   pregnant?: boolean
   dietary?: { tags: string[]; note?: string }
+  // Un choix par personne, voir lib/constants/menus.ts.
+  menus?: StoredMenuChoice[]
   consentAt: string
 }
 

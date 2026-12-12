@@ -17,6 +17,10 @@ type Props = {
   requirements: BookingRequirements
   value: GuestDetailsDraft
   onChange: (next: GuestDetailsDraft) => void
+  // L'expérience fait choisir un menu par personne.
+  hasMenus?: boolean
+  // Un menu végétarien existe : la pastille « Vegetariano » ferait doublon.
+  hideVegetarian?: boolean
 }
 
 export function DocumentFields({
@@ -136,7 +140,7 @@ function Toggle({ label, on, onToggle }: { label: string; on: boolean; onToggle:
   )
 }
 
-export default function GuestDetailsForm({ requirements: r, value, onChange }: Props) {
+export default function GuestDetailsForm({ requirements: r, value, onChange, hasMenus, hideVegetarian }: Props) {
   if (!hasAnyRequirement(r)) return null
 
   const set = (patch: Partial<GuestDetailsDraft>) => onChange({ ...value, ...patch })
@@ -275,7 +279,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
             Intolerancias y alergias
           </h2>
           <div style={chipRow}>
-            {DIETARY_OPTIONS.map((o) => {
+            {DIETARY_OPTIONS.filter((o) => !(hideVegetarian && o.value === "vegetariano")).map((o) => {
               const on = value.dietary.includes(o.value)
               return (
                 <button
@@ -301,7 +305,11 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
             placeholder="Ej. alergia al maní"
             style={input}
           />
-          <p style={helperText}>Opcional. El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
+          <p style={helperText}>
+            {hasMenus
+              ? "Opcional. Si es solo para una persona, dinos para quién."
+              : "Opcional. El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas."}
+          </p>
         </section>
       )}
 

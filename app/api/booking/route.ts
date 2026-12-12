@@ -12,6 +12,7 @@ import {
   parseGuestDetails,
   type GuestDetails,
 } from "@/lib/constants/bookingFields"
+import { parseMenuChoices, withMenuSummary, type StoredMenuChoice } from "@/lib/constants/menus"
 
 const UNIQUE_VIOLATION = "23505"
 
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest) {
     // est indisponible on n'enregistre rien plutôt que de bloquer la
     // réservation.
     let guestDetails: GuestDetails | null = null
+    let menuChoices: StoredMenuChoice[] | null = null
     try {
       const experiences = await loadPublishedExperiences()
       const exp = experiences.find((e) => e.id === experienceCode)
@@ -71,6 +73,14 @@ export async function POST(req: NextRequest) {
           guestDetails = parseGuestDetails(requirements, body.guestDetails)
           if (!guestDetails) {
             return NextResponse.json({ success: false, error: "INVALID_GUEST_DETAILS" });
+          }
+        }
+        if (exp.menus?.length) {
+          // Un menu par personne ; le nombre de personnes vient du format de
+          // l'expérience et des extras, comme à l'écran.
+          menuChoices = parseMenuChoices(exp.menus, body.menus, Number.isFinite(people) ? people : 1)
+          if (!menuChoices) {
+            return NextResponse.json({ success: false, error: "INVALID_MENUS" });
           }
         }
       } else {
@@ -124,8 +134,10 @@ export async function POST(req: NextRequest) {
         experience_code: experienceCode,
         requested_date: requestedDate,
         requested_dates: requestedDates,
-        message,
-        ...(guestDetails ? { guest_details: guestDetails } : {}),
+        message: menuChoices ? withMenuSummary(message, menuChoices) : message,
+        ...(guestDetails || menuChoices
+          ? { guest_details: { ...guestDetails, ...(menuChoices ? { menus: menuChoices } : {}) } }
+          : {}),
         ...(guardianLink
           ? {
               status: "pending_guardian",

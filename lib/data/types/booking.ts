@@ -1,5 +1,6 @@
 import { BookingStatus } from "@/components/ui/BookingTimeline"
 import type { Place } from "@/lib/utils/arrivalInfo"
+import type { StoredMenuChoice } from "@/lib/constants/menus"
 
 export type Booking = {
   id: string
@@ -50,6 +51,10 @@ export type Booking = {
   guardianExpiresAt: string | null
   guardianLastSentAt: string | null
   guardian: { name: string; emailMasked: string } | null
+
+  // Un choix de menu par personne (null si l'expérience n'en propose pas).
+  menus: StoredMenuChoice[] | null
+  menusEditable: boolean
 
   experienceSnapshot: {
     id: string
