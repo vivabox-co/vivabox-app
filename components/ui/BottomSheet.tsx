@@ -7,6 +7,9 @@ type BottomSheetProps = {
   onClose: () => void
   body: React.ReactNode
   footer?: React.ReactNode
+  // Ouvre directement au grand palier : au petit, le bas du contenu reste sous
+  // l'écran, inaccessible quand il est fait de boutons (pas de drag sur eux).
+  expanded?: boolean
 }
 
 export default function BottomSheet({
@@ -14,6 +17,7 @@ export default function BottomSheet({
   onClose,
   body,
   footer,
+  expanded = false,
 }: BottomSheetProps) {
   const MIN_HEIGHT = 55
   const MAX_HEIGHT = 80
@@ -75,13 +79,14 @@ export default function BottomSheet({
 
   useEffect(() => {
     if (open) {
-      setHeight(MIN_HEIGHT)
-      heightRef.current = MIN_HEIGHT
+      const start = expanded ? MAX_HEIGHT : MIN_HEIGHT
+      setHeight(start)
+      heightRef.current = start
       setDragOffset(0)
       dragOffsetRef.current = 0
       isClosingRef.current = false
     }
-  }, [open])
+  }, [open, expanded])
 
   const footerObserverRef = useRef<ResizeObserver | null>(null)
 

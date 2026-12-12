@@ -17,6 +17,10 @@ type Props = {
   requirements: BookingRequirements
   value: GuestDetailsDraft
   onChange: (next: GuestDetailsDraft) => void
+  // L'expérience fait choisir un menu par personne.
+  hasMenus?: boolean
+  // Un menu végétarien existe : la case « Soy vegetariano » ferait doublon.
+  hideVegetarian?: boolean
 }
 
 export function DocumentFields({
@@ -160,7 +164,7 @@ function CheckRow({ label, on, onToggle }: { label: string; on: boolean; onToggl
   )
 }
 
-export default function GuestDetailsForm({ requirements: r, value, onChange }: Props) {
+export default function GuestDetailsForm({ requirements: r, value, onChange, hasMenus, hideVegetarian }: Props) {
   if (!hasAnyRequirement(r)) return null
 
   const set = (patch: Partial<GuestDetailsDraft>) => onChange({ ...value, ...patch })
@@ -315,7 +319,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
           />
           {value.dietaryHas && (
             <div style={checkList}>
-              {DIETARY_OPTIONS.filter((o) => o.value !== "ninguna").map((o) => {
+              {DIETARY_OPTIONS.filter((o) => o.value !== "ninguna" && !(hideVegetarian && o.value === "vegetariano")).map((o) => {
                 const on = value.dietary.includes(o.value)
                 return (
                   <CheckRow
@@ -344,7 +348,11 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
               )}
             </div>
           )}
-          <p style={helperText}>El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
+          <p style={helperText}>
+            {hasMenus
+              ? "El lugar lo usa para cuidar lo que te sirven. Si es solo para una persona, márcalo en «Otra cosa» y dinos para quién."
+              : "El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas."}
+          </p>
         </section>
       )}
 

@@ -1,3 +1,5 @@
+import type { MenuOption } from "@/lib/constants/menus"
+
 /* ================================
    🎨 CATÉGORIES & FORMAT
 ================================ */
@@ -46,6 +48,9 @@ type ExtraPersonOption = {
 ================================ */
 
 export type Experience = {
+  /* 🔹 Menus à choisir à la réservation (absent = pas de choix) */
+  menus?: MenuOption[]
+
   /* 🔹 IDENTITÉ (technique vs affichage) */
   id: string                    // ID technique stable (slug/uuid)
   title: string

@@ -14,6 +14,7 @@ import {
   Heart,
 } from 'lucide-react'
 import PhotoGallery from '@/components/ui/PhotoGallery'
+import MenuList from '@/components/menus/MenuList'
 import { RecoExperience } from './recoTypes'
 
 type Props = {
@@ -104,6 +105,12 @@ export default function DetailScreen({ experience, onBack }: Props) {
 
         <Section title="Qué vas a vivir" text={experience.vivanote} />
         <ListSection title="Qué incluye" items={experience.includes} />
+        {!!experience.menus?.length && (
+          <div style={{ marginTop: 24 }}>
+            <strong style={{ display: 'block', marginBottom: 6 }}>{experience.menus.length} menús a elegir</strong>
+            <MenuList menus={experience.menus} />
+          </div>
+        )}
         <ListSection title="Ideal para" items={experience.idealFor} />
         <ListSection title="A tener en cuenta" items={experience.importantToKnow} />
 

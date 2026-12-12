@@ -12,6 +12,7 @@ import {
   parseGuestDetails,
   type GuestDetails,
 } from "@/lib/constants/bookingFields"
+import { parseMenuChoices, withMenuSummary, type StoredMenuChoice } from "@/lib/constants/menus"
 import { clampExtraPeople, getBaseCapacity, getExtraPersonPrice } from "@/lib/constants/pricing"
 
 const UNIQUE_VIOLATION = "23505"
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
     // réservation — sauf avec des personnes en plus : sans la fiche, le
     // supplément serait perdu.
     let guestDetails: GuestDetails | null = null
+    let menuChoices: StoredMenuChoice[] | null = null
     let cantidadPersonas = body.cantidadPersonas
     let extraPeople = 0
     let extraUnitPrice: number | null = null
@@ -76,6 +78,14 @@ export async function POST(req: NextRequest) {
           guestDetails = parseGuestDetails(requirements, body.guestDetails)
           if (!guestDetails) {
             return NextResponse.json({ success: false, error: "INVALID_GUEST_DETAILS" });
+          }
+        }
+        if (exp.menus?.length) {
+          // Un menu par personne ; le nombre de personnes vient du format de
+          // l'expérience et des extras, comme à l'écran.
+          menuChoices = parseMenuChoices(exp.menus, body.menus, Number.isFinite(people) ? people : 1)
+          if (!menuChoices) {
+            return NextResponse.json({ success: false, error: "INVALID_MENUS" });
           }
         }
       } else {
@@ -141,11 +151,13 @@ export async function POST(req: NextRequest) {
         experience_code: experienceCode,
         requested_date: requestedDate,
         requested_dates: requestedDates,
-        message,
+        message: menuChoices ? withMenuSummary(message, menuChoices) : message,
         extra_people: extraPeople,
         extra_people_unit_price: extraUnitPrice,
         extra_people_amount: extraUnitPrice === null ? null : extraPeople * extraUnitPrice,
-        ...(guestDetails ? { guest_details: guestDetails } : {}),
+        ...(guestDetails || menuChoices
+          ? { guest_details: { ...guestDetails, ...(menuChoices ? { menus: menuChoices } : {}) } }
+          : {}),
         ...(guardianLink
           ? {
               status: "pending_guardian",

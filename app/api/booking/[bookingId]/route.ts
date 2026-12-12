@@ -5,6 +5,8 @@ import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { formatApproxHour } from "@/lib/utils/formatApproxHour"
 import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import type { Experience } from "@/lib/data/types"
+import type { GuestDetails } from "@/lib/constants/bookingFields"
+import { MENU_EDITABLE_STATUSES } from "@/lib/constants/menus"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
 import { buildPlace } from "@/lib/utils/arrivalInfo"
@@ -70,7 +72,7 @@ export async function GET(
 
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
-      .select("id, activation_code_id, experience_code, requested_date, requested_dates, message, status, created_at, proposed_date, proposed_moment, proposed_hour, tracking_first_seen_at, extra_people, extra_people_unit_price, extra_people_amount, extra_payment_status, guardian_status, guardian_expires_at, guardian_last_sent_at")
+      .select("id, activation_code_id, experience_code, requested_date, requested_dates, message, status, created_at, proposed_date, proposed_moment, proposed_hour, tracking_first_seen_at, extra_people, extra_people_unit_price, extra_people_amount, extra_payment_status, guardian_status, guardian_expires_at, guardian_last_sent_at, guest_details")
       .eq("id", bookingId)
       .maybeSingle()
 
@@ -275,6 +277,9 @@ export async function GET(
           changedAt: r.changed_at,
         })),
         experienceSnapshot,
+        // Seuls les menus sortent de guest_details : jamais les documents ni la santé.
+        menus: (booking.guest_details as GuestDetails | null)?.menus ?? null,
+        menusEditable: MENU_EDITABLE_STATUSES.includes(booking.status),
         extraPeople: booking.extra_people ?? 0,
         extraUnitPrice: booking.extra_people_unit_price ?? null,
         extraAmount: booking.extra_people_amount ?? null,

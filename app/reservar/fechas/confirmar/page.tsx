@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react"
+import { ArrowLeft, ArrowRight, MessageCircle, Utensils } from "lucide-react"
 import { useUI, usePageReady } from "@/components/ui/UIContext"
 import BrandRibbon from "@/components/ui/BrandRibbon"
 import ExperienceSummaryCard from "@/components/list/ExperienceSummaryCard"
 import PhoneNumberField from "@/components/ui/PhoneNumberField"
 import GuestDetailsForm from "@/components/reservar/GuestDetailsForm"
+import MenuPicker from "@/components/menus/MenuPicker"
 import {
   emptyGuestDetails,
   getBookingRequirements,
@@ -75,6 +76,7 @@ export default function ConfirmarReservaPage() {
   const [whatsapp, setWhatsapp] = useState("")
   const [whatsappValid, setWhatsappValid] = useState(false)
   const [guestDetails, setGuestDetails] = useState<GuestDetailsDraft>(emptyGuestDetails)
+  const [menuPicks, setMenuPicks] = useState<(string | null)[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
 
@@ -120,7 +122,11 @@ export default function ConfirmarReservaPage() {
   const preferredDate = reservationDates[0]
 
   const requirements = getBookingRequirements(exp.category, exp.activity_key, totalPeople)
-  const isFormComplete = whatsappValid && isGuestDetailsComplete(requirements, guestDetails)
+  // Une case par personne ; suit le nombre de personnes choisi à l'étape d'avant.
+  const menus = exp.menus ?? []
+  const picks = menus.length ? Array.from({ length: totalPeople }, (_, i) => menuPicks[i] ?? null) : []
+  const missingMenus = picks.filter((p) => !p).length
+  const isFormComplete = whatsappValid && missingMenus === 0 && isGuestDetailsComplete(requirements, guestDetails)
   const missing = [...(whatsappValid ? [] : ["tu WhatsApp"]), ...missingAnswers(requirements, guestDetails)]
   const horarioValue = buildHorarioValue(reservationDates, reservationHours)
 
@@ -173,6 +179,7 @@ export default function ConfirmarReservaPage() {
           whatsapp,
           mensaje: `Horario: ${horarioValue}`,
           guestDetails,
+          ...(menus.length ? { menus: picks } : {}),
         }),
       })
 
@@ -183,7 +190,9 @@ export default function ConfirmarReservaPage() {
         router.push(`/reservar/fechas/confirmacion?bookingId=${data.bookingId}`)
       } else {
         setError(
-          data.error === "INVALID_GUEST_DETAILS"
+          data.error === "INVALID_MENUS"
+            ? "Revisa los menús: la carta pudo cambiar. Recarga la página y vuelve a elegirlos."
+            : data.error === "INVALID_GUEST_DETAILS"
             ? "Revisa los datos que te pedimos: hay algún campo incompleto o inválido."
             : data.error === "INVALID_EXTRA_PEOPLE"
             ? "Esta experiencia no admite esa cantidad de personas extra. Vuelve a Fechas y personas para ajustarla."
@@ -285,7 +294,24 @@ export default function ConfirmarReservaPage() {
         <p style={helperText}>Te avisaremos por aquí cuando el lugar confirme tu fecha.</p>
       </section>
 
-      <GuestDetailsForm requirements={requirements} value={guestDetails} onChange={setGuestDetails} />
+      {menus.length > 0 && (
+        <section style={section}>
+          <h2 style={sectionTitle}>
+            <Utensils size={17} style={sectionTitleIcon} />
+            {totalPeople > 1 ? "El menú de cada uno" : "Tu menú"}
+          </h2>
+          <p style={{ ...helperText, margin: 0 }}>Puedes cambiarlo hasta que el lugar confirme tu fecha.</p>
+          <MenuPicker menus={menus} value={picks} onChange={setMenuPicks} firstName={splitName(beneficiaryName).nombre} />
+        </section>
+      )}
+
+      <GuestDetailsForm
+        requirements={requirements}
+        value={guestDetails}
+        onChange={setGuestDetails}
+        hasMenus={menus.length > 0}
+        hideVegetarian={menus.some((m) => m.label.toLowerCase().startsWith("vegetarian"))}
+      />
 
       {error && <p style={errorText}>{error}</p>}
 
@@ -304,6 +330,8 @@ export default function ConfirmarReservaPage() {
             <span className="vb-spinner-light" />
             Enviando...
           </>
+        ) : missingMenus > 0 ? (
+          missingMenus === 1 ? "Falta 1 menú" : `Faltan ${missingMenus} menús`
         ) : (
           <>
             Enviar solicitud

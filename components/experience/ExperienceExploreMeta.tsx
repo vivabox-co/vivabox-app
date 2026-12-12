@@ -10,6 +10,7 @@ import { formatDuration } from "@/lib/format/duration"
 import { getExperiencePhotos } from "@/lib/data/getExperiencePhotos"
 import { useUI } from "@/components/ui/UIContext"
 import PhotoGallery from "@/components/ui/PhotoGallery"
+import MenuList from "@/components/menus/MenuList"
 import {
   MapPin,
   Clock,
@@ -20,6 +21,7 @@ import {
   Info,
   Heart,
   AlertTriangle,
+  Utensils,
   type LucideIcon,
 } from "lucide-react"
 
@@ -224,6 +226,13 @@ export default function ExperienceExploreMeta({ exp }: Props) {
               lessLabel="Ver menos −"
               color={color}
             />
+          </Section>
+        )}
+
+        {/* 5bis. MENÚS — solo para las experiencias con menú a elegir */}
+        {!!exp.menus?.length && (
+          <Section icon={Utensils} title={`${exp.menus.length} menús a elegir`}>
+            <MenuList menus={exp.menus} />
           </Section>
         )}
 

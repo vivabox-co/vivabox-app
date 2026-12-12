@@ -65,3 +65,9 @@ describe("formatExactHour", () => {
     expect(formatExactHour("abc")).toBeNull()
   })
 })
+
+describe("segment Menús", () => {
+  it("ne fait pas partie de l'horaire", () => {
+    expect(extractHorarioRaw("Horario: Sáb 19 dic.: 13:00 · Personas: 2 · Menús: 2× Res")).toBe("Sáb 19 dic.: 13:00")
+  })
+})

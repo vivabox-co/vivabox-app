@@ -12,6 +12,7 @@ import { getCurrentBookingId } from "@/lib/data/getCurrentBookingId"
 import { formatLabel } from "@/lib/map/formatLabels"
 import { usePageReady } from "@/components/ui/UIContext"
 import PhotoGallery from "@/components/ui/PhotoGallery"
+import MenuRecap from "@/components/menus/MenuRecap"
 import { Booking } from "@/lib/data/types/booking"
 import { Experience } from "@/lib/data/types"
 
@@ -148,6 +149,10 @@ export default function ExperienciaPage() {
         <InfoRow icon={Clock} value={booking.time} />
         {experience?.format && <InfoRow icon={Users} value={formatLabel(experience.format)} />}
       </div>
+
+      {!!booking.menus?.length && (
+        <MenuRecap bookingId={booking.id} choices={booking.menus} editable={!isConfirmed} />
+      )}
 
       {/* PREPARACIÓN — solo campos realmente disponibles en la experiencia */}
       {prepItems.length > 0 && (
