@@ -11,6 +11,7 @@ import { BirthParts, EMAIL_RE, CARD_TRANSITION_MS, CODE_PREFILL_KEY, NAME_PREFIL
 import { formatCode } from "./_components/CodigoInput"
 import { mapError } from "./_components/formHelpers"
 import { DatosCardBody } from "./_components/DatosCardBody"
+import { OwnerConfirmSheet } from "./_components/OwnerConfirmSheet"
 import { container, bgImage, bgOverlay, logo, logoLeaving, centerWrap } from "./_components/styles"
 
 // Réponse JSON des routes d'activation/vérification (forme souple : on lit success/error/data.token).
@@ -32,6 +33,7 @@ export default function DatosPage() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const { ref: nextCardRef, minHeight: nextCardMinHeight } = useNextCardMinHeight(leaving)
 
   useEffect(() => {
@@ -75,9 +77,12 @@ export default function DatosPage() {
     setTimeout(() => router.push("/activacion-completa"), CARD_TRANSITION_MS)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    submit(false)
+  }
 
+  const submit = async (ownerConfirmed: boolean) => {
     if (!codigo.trim() || !nombre.trim() || !apellido.trim() || !email.trim()) {
       setError("Completa todos los datos")
       return
@@ -101,6 +106,16 @@ export default function DatosPage() {
 
     if (!aceptaTerminos) {
       setError("Debes aceptar los Términos y la Política de Datos")
+      return
+    }
+
+    // Date de naissance remplie = première activation (le serveur l'exige) :
+    // on confirme que le code est bien pour cette personne avant de l'envoyer.
+    // Une reconnexion sans date passe directement.
+    if (birthIso && !ownerConfirmed) {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      setError("")
+      setConfirmOpen(true)
       return
     }
 
@@ -267,6 +282,16 @@ console.log("activateData.error:", activateData?.error)
           )}
         </div>
       </div>
+
+      {confirmOpen && (
+        <OwnerConfirmSheet
+          onConfirm={() => {
+            setConfirmOpen(false)
+            submit(true)
+          }}
+          onClose={() => setConfirmOpen(false)}
+        />
+      )}
     </div>
   )
 }
