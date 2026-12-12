@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 import { lookupCompanionToken, saveCompanion } from "@/lib/services/companionLink"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Routes publiques (voir proxy.ts) : l'accompagnant n'a pas de session, le jeton
 // du lien (HMAC, voir lib/services/companionLink.ts) est son autorisation.
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       },
     })
   } catch (error) {
-    console.error("COMPANION GET ERROR:", error)
+    reportServerError(req, "COMPANION GET ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     }
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("COMPANION POST ERROR:", error)
+    reportServerError(req, "COMPANION POST ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }

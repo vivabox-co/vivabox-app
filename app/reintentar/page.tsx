@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
+import { redactPath, reportError } from "@/lib/utils/reportError"
 
 // Écran affiché par le middleware quand la vérification de session échoue
 // pour une raison technique (timeout/réseau/panne Supabase — voir
@@ -29,6 +30,7 @@ function ReintentarContent() {
   }
 
   useEffect(() => {
+    reportError("Vérification de session", "SESSION_CHECK_FAILED", { detail: `page demandée : ${redactPath(next)}` })
     const timer = setTimeout(retry, 4000)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps

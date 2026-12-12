@@ -14,6 +14,7 @@ import {
 } from "@/lib/constants/bookingFields"
 import { parseMenuChoices, withMenuSummary, type StoredMenuChoice } from "@/lib/constants/menus"
 import { clampExtraPeople, getBaseCapacity, getExtraPersonPrice } from "@/lib/constants/pricing"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 const UNIQUE_VIOLATION = "23505"
 
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest) {
         console.error(`BOOKING: experience not found in catalog, code=${experienceCode}`)
       }
     } catch (catalogError) {
-      console.error("BOOKING CATALOG LOOKUP ERROR:", catalogError)
+      reportServerError(req, "BOOKING CATALOG LOOKUP ERROR", catalogError)
     }
 
     if (requestedExtra !== 0 && extraUnitPrice === null) {
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     if (sessionError) {
-      console.error("BOOKING SESSION FETCH ERROR:", sessionError)
+      reportServerError(req, "BOOKING SESSION FETCH ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
     // via le lien envoyé par email (voir lib/services/guardian.ts).
     const needsGuardian = activationCode.guardian_required === true
     if (needsGuardian && !activationCode.guardian_email) {
-      console.error(`BOOKING: guardian_required without guardian_email, code=${session.activation_code_id}`)
+      reportServerError(req, "BOOKING GUARDIAN EMAIL MISSING", `code=${session.activation_code_id}`)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
     const guardianLink = needsGuardian ? newGuardianLink() : null
@@ -176,7 +177,7 @@ export async function POST(req: NextRequest) {
       if (insertError.code === UNIQUE_VIOLATION) {
         return NextResponse.json({ success: false, error: "ALREADY_HAS_BOOKING" });
       }
-      console.error("BOOKING INSERT ERROR:", insertError)
+      reportServerError(req, "BOOKING INSERT ERROR", insertError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -192,7 +193,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, bookingId: booking.id });
 
   } catch (error) {
-    console.error("BOOKING ERROR:", error)
+    reportServerError(req, "BOOKING ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }

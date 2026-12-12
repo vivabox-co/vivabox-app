@@ -13,6 +13,7 @@ import { raiseAlert } from "@/lib/services/securityAlert"
 import { buildPlace } from "@/lib/utils/arrivalInfo"
 import { loadExperienceAddress } from "@/lib/services/experienceAddress"
 import { safeEqualSecret } from "@/lib/utils/secretCompare"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // bookings.status (Supabase) → BookingStatus attendu par le front
 // (components/ui/BookingTimeline.tsx). "waiting_provider" et
@@ -59,7 +60,7 @@ export async function GET(
       .maybeSingle()
 
     if (sessionError) {
-      console.error("BOOKING GET SESSION ERROR:", sessionError)
+      reportServerError(req, "BOOKING GET SESSION ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -78,7 +79,7 @@ export async function GET(
       .maybeSingle()
 
     if (bookingError) {
-      console.error("BOOKING GET ERROR:", bookingError)
+      reportServerError(req, "BOOKING GET ERROR", bookingError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -290,7 +291,7 @@ export async function GET(
     });
 
   } catch (error) {
-    console.error("BOOKING GET ERROR:", error)
+    reportServerError(req, "BOOKING GET ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }
@@ -329,7 +330,7 @@ export async function PATCH(
       .maybeSingle()
 
     if (error) {
-      console.error("BOOKING CANCEL ERROR:", error)
+      reportServerError(req, "BOOKING CANCEL ERROR", error)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
     }
 
@@ -340,7 +341,7 @@ export async function PATCH(
     return NextResponse.json({ success: true, data: booking });
 
   } catch (error) {
-    console.error("BOOKING CANCEL ERROR:", error)
+    reportServerError(req, "BOOKING CANCEL ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }

@@ -12,6 +12,7 @@ import { formatCode } from "./_components/CodigoInput"
 import { mapError } from "./_components/formHelpers"
 import { DatosCardBody } from "./_components/DatosCardBody"
 import { container, bgImage, bgOverlay, logo, logoLeaving, centerWrap } from "./_components/styles"
+import { reportError } from "@/lib/utils/reportError"
 
 // Réponse JSON des routes d'activation/vérification (forme souple : on lit success/error/data.token).
 type ApiResult = { success?: boolean; error?: string; data?: { token?: string; codigo?: string } } | null
@@ -131,6 +132,7 @@ export default function DatosPage() {
         activateData = await activateRes.json()
       } catch (parseError) {
         console.error("JSON PARSE ERROR:", parseError)
+        reportError("Activation", "INVALID_RESPONSE", { detail: parseError })
         setError("Error inesperado del servidor")
         setLoading(false)
         return
@@ -162,6 +164,7 @@ console.log("activateData.error:", activateData?.error)
           verifyData = await verifyRes.json()
         } catch (parseError) {
           console.error("JSON PARSE ERROR:", parseError)
+          reportError("Activation (reconnexion)", "INVALID_RESPONSE", { detail: parseError })
           setError("Error inesperado del servidor")
           setLoading(false)
           return
@@ -173,6 +176,7 @@ console.log("activateData.error:", activateData?.error)
           return
         } else {
           const errorCode = verifyData?.error || "ACCESS_DENIED"
+          reportError("Activation (reconnexion)", errorCode)
           setError(mapError(errorCode))
           setLoading(false)
           return
@@ -181,11 +185,13 @@ console.log("activateData.error:", activateData?.error)
 
       // Cas 3 : autre erreur
       const errorCode = activateData?.error || "UNKNOWN"
+      reportError("Activation", errorCode)
       setError(mapError(errorCode))
       setLoading(false)
 
     } catch (err) {
       console.error("NETWORK ERROR:", err)
+      reportError("Activation", "NETWORK_ERROR", { detail: err })
       setError("Error de conexión, intenta de nuevo")
       setLoading(false)
     }

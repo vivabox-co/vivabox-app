@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Le bénéficiaire répond à une date alternative proposée par l'équipe
 // (status "alternative_proposed", saisie depuis /pedidos-.../reservas —
@@ -55,7 +56,7 @@ export async function POST(
       .maybeSingle()
 
     if (sessionError) {
-      console.error("BOOKING RESPOND-ALTERNATIVE SESSION ERROR:", sessionError)
+      reportServerError(req, "BOOKING RESPOND-ALTERNATIVE SESSION ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -70,7 +71,7 @@ export async function POST(
       .maybeSingle()
 
     if (bookingError) {
-      console.error("BOOKING RESPOND-ALTERNATIVE FETCH ERROR:", bookingError)
+      reportServerError(req, "BOOKING RESPOND-ALTERNATIVE FETCH ERROR", bookingError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -95,7 +96,7 @@ export async function POST(
         .maybeSingle()
 
       if (updateError) {
-        console.error("BOOKING RESPOND-ALTERNATIVE DISMISS ERROR:", updateError)
+        reportServerError(req, "BOOKING RESPOND-ALTERNATIVE DISMISS ERROR", updateError)
         return NextResponse.json({ success: false, error: "SERVER_ERROR" });
       }
 
@@ -115,7 +116,7 @@ export async function POST(
         .maybeSingle()
 
       if (updateError) {
-        console.error("BOOKING RESPOND-ALTERNATIVE CANCEL ERROR:", updateError)
+        reportServerError(req, "BOOKING RESPOND-ALTERNATIVE CANCEL ERROR", updateError)
         return NextResponse.json({ success: false, error: "SERVER_ERROR" });
       }
 
@@ -135,7 +136,7 @@ export async function POST(
         .maybeSingle()
 
       if (updateError) {
-        console.error("BOOKING RESPOND-ALTERNATIVE KEEP_SEARCHING ERROR:", updateError)
+        reportServerError(req, "BOOKING RESPOND-ALTERNATIVE KEEP_SEARCHING ERROR", updateError)
         return NextResponse.json({ success: false, error: "SERVER_ERROR" });
       }
 
@@ -169,14 +170,14 @@ export async function POST(
       .maybeSingle()
 
     if (updateError) {
-      console.error("BOOKING RESPOND-ALTERNATIVE ACCEPT ERROR:", updateError)
+      reportServerError(req, "BOOKING RESPOND-ALTERNATIVE ACCEPT ERROR", updateError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
     return NextResponse.json({ success: true, data: updated });
 
   } catch (error) {
-    console.error("BOOKING RESPOND-ALTERNATIVE ERROR:", error)
+    reportServerError(req, "BOOKING RESPOND-ALTERNATIVE ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }

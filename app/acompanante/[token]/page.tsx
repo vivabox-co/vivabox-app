@@ -5,6 +5,7 @@ import { useParams } from "next/navigation"
 import { DocumentFields } from "@/components/reservar/GuestDetailsForm"
 import { EMPTY_PERSON_DOCUMENT, type PersonDocument } from "@/lib/constants/bookingFields"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
+import { reportError } from "@/lib/utils/reportError"
 
 type Summary = {
   closed: boolean
@@ -37,7 +38,8 @@ export default function AcompananteDocPage() {
       .then((res) => res.json())
       .then((data) => {
         if (!data.success) {
-          setPhase(data.error === "TOO_MANY_ATTEMPTS" ? "error" : "invalid")
+          if (data.error === "SERVER_ERROR") reportError("Page de l'accompagnant", data.error)
+          setPhase(data.error === "TOO_MANY_ATTEMPTS" || data.error === "SERVER_ERROR" ? "error" : "invalid")
           return
         }
         setSummary(data.data)
@@ -45,7 +47,10 @@ export default function AcompananteDocPage() {
         setApellido(data.data.apellido)
         setPhase("ready")
       })
-      .catch(() => setPhase("error"))
+      .catch((err) => {
+        reportError("Page de l'accompagnant", "NETWORK_ERROR", { detail: err })
+        setPhase("error")
+      })
   }, [token])
 
   const canSubmit = doc.number.trim() !== "" && consent && !pending
@@ -61,11 +66,13 @@ export default function AcompananteDocPage() {
         body: JSON.stringify({ consent, companion: { nombre, apellido, document: doc } }),
       })
       const data = await res.json()
+      if (!data.success && data.error !== "CLOSED") reportError("Document de l'accompagnant", data.error)
       if (data.success) setPhase("done")
       else if (data.error === "CLOSED") setSummary((s) => (s ? { ...s, closed: true } : s))
       else if (data.error === "TOO_MANY_ATTEMPTS") setError("Demasiados intentos. Espera unos minutos.")
       else setError("No pudimos guardar los datos. Revisa el formulario e intenta de nuevo.")
-    } catch {
+    } catch (err) {
+      reportError("Document de l'accompagnant", "NETWORK_ERROR", { detail: err })
       setError("Error de conexión. Intenta de nuevo.")
     } finally {
       setPending(false)

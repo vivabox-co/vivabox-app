@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { reportError } from "@/lib/utils/reportError"
 
 // Filet de sécurité ultime : ne se déclenche que si le layout racine
 // lui-même plante. Remplace tout l'arbre (y compris <html>/<body>), donc
@@ -15,6 +16,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error(error)
+    reportError("Plantage de l'application", "RENDER_ERROR", { detail: error })
   }, [error])
 
   return (

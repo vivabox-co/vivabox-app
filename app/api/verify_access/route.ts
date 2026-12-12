@@ -7,6 +7,7 @@ import { isHoneyCode } from "@/lib/services/honeyCodes"
 import { raiseAlert } from "@/lib/services/securityAlert"
 import { generateSessionToken, hashSessionToken } from "@/lib/utils/sessionToken"
 import { SESSION_VALIDITY_DAYS } from "@/lib/constants/session"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 const RATE_LIMIT_MAX_ATTEMPTS = 5
 const RATE_LIMIT_WINDOW_MINUTES = 15
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
       .maybeSingle()
 
     if (fetchError) {
-      console.error("VERIFY FETCH ERROR:", fetchError)
+      reportServerError(req, "VERIFY FETCH ERROR", fetchError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
       })
 
     if (sessionError) {
-      console.error("SESSION INSERT ERROR:", sessionError)
+      reportServerError(req, "SESSION INSERT ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
     return response
 
   } catch (err) {
-    console.error("VERIFY API ERROR:", err)
+    reportServerError(req, "VERIFY API ERROR", err)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" })
   }
 }

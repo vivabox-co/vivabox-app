@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { reportError } from "@/lib/utils/reportError"
 
 // Error boundary de segment : capte toute erreur de rendu/JS dans une page
 // (données mal formées, expérience introuvable, API en panne...) et affiche
@@ -14,6 +15,7 @@ export default function ErrorBoundary({
 }) {
   useEffect(() => {
     console.error(error)
+    reportError("Plantage d'une page", "RENDER_ERROR", { detail: error })
   }, [error])
 
   return (

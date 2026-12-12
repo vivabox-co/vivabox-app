@@ -87,6 +87,9 @@ const publicRoutes = [
   // technique (voir resolveSessionContext ci-dessous) — doit rester
   // atteignable sans repasser par la validation qui vient d'échouer.
   '/reintentar',
+  // Signalement des blocages (voir lib/utils/reportError) : on peut être
+  // bloqué avant d'avoir une session, ou parce qu'elle vient d'échouer.
+  '/api/errors',
   // Écran du gate desktop (voir desktopGate) : doit s'afficher tel quel,
   // qu'il y ait une session ou non, sinon la règle 6 plus bas le renvoie
   // vers /activar avant même que la personne ne le voie.

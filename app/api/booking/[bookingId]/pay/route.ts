@@ -3,6 +3,7 @@ import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { computeIntegritySignature, getWompiPublicKey, isOnlinePaymentAvailable } from "@/lib/services/wompi"
 import { buildSurplusReference } from "@/lib/utils/bookingSurplusReference"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Démarre le paiement du supplément "personas extra" — uniquement possible
 // une fois la reserva confirmée par le lugar (extra_payment_status passe à
@@ -30,7 +31,7 @@ export async function POST(
       .maybeSingle()
 
     if (sessionError) {
-      console.error("BOOKING PAY SESSION ERROR:", sessionError)
+      reportServerError(req, "BOOKING PAY SESSION ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -45,7 +46,7 @@ export async function POST(
       .maybeSingle()
 
     if (bookingError) {
-      console.error("BOOKING PAY FETCH ERROR:", bookingError)
+      reportServerError(req, "BOOKING PAY FETCH ERROR", bookingError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -87,7 +88,7 @@ export async function POST(
     })
 
   } catch (error) {
-    console.error("BOOKING PAY ERROR:", error)
+    reportServerError(req, "BOOKING PAY ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }

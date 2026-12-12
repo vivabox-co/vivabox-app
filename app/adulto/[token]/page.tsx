@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
+import { reportError } from "@/lib/utils/reportError"
 
 type Summary = {
   state: "not_required" | "pending" | "approved" | "declined" | "expired"
@@ -30,13 +31,17 @@ export default function AdultoPage() {
       .then((res) => res.json())
       .then((data) => {
         if (!data.success) {
-          setPhase(data.error === "TOO_MANY_ATTEMPTS" ? "error" : "invalid")
+          if (data.error === "SERVER_ERROR") reportError("Page de l'adulte responsable", data.error)
+          setPhase(data.error === "TOO_MANY_ATTEMPTS" || data.error === "SERVER_ERROR" ? "error" : "invalid")
           return
         }
         setSummary(data.data)
         setPhase("ready")
       })
-      .catch(() => setPhase("error"))
+      .catch((err) => {
+        reportError("Page de l'adulte responsable", "NETWORK_ERROR", { detail: err })
+        setPhase("error")
+      })
   }, [token])
 
   async function decide(decision: "approve" | "decline") {
@@ -58,9 +63,11 @@ export default function AdultoPage() {
         const fresh = await fetch(`/api/guardian/${token}`).then((r) => r.json())
         if (fresh.success) setSummary(fresh.data)
       } else {
+        reportError("Autorisation de l'adulte", data.error)
         setError("No pudimos registrar tu respuesta. Intenta de nuevo.")
       }
-    } catch {
+    } catch (err) {
+      reportError("Autorisation de l'adulte", "NETWORK_ERROR", { detail: err })
       setError("Error de conexión. Intenta de nuevo.")
     } finally {
       setPending(false)

@@ -5,6 +5,7 @@ import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 import { loadPublishedExperiences } from "@/lib/services/experienceCatalog"
 import { MENU_EDITABLE_STATUSES, parseMenuChoices, withMenuSummary } from "@/lib/constants/menus"
 import type { GuestDetails } from "@/lib/constants/bookingFields"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Changement de menus par le bénéficiaire lui-même (session vb_session), tant
 // que le lieu n'a pas confirmé. Le nombre de personnes ne change pas ici.
@@ -33,7 +34,7 @@ export async function POST(
       .maybeSingle()
 
     if (sessionError) {
-      console.error("BOOKING MENUS SESSION ERROR:", sessionError)
+      reportServerError(req, "BOOKING MENUS SESSION ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -48,7 +49,7 @@ export async function POST(
       .maybeSingle()
 
     if (bookingError) {
-      console.error("BOOKING MENUS FETCH ERROR:", bookingError)
+      reportServerError(req, "BOOKING MENUS FETCH ERROR", bookingError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -84,7 +85,7 @@ export async function POST(
       .maybeSingle()
 
     if (updateError) {
-      console.error("BOOKING MENUS UPDATE ERROR:", updateError)
+      reportServerError(req, "BOOKING MENUS UPDATE ERROR", updateError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -94,7 +95,7 @@ export async function POST(
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("BOOKING MENUS ERROR:", error)
+    reportServerError(req, "BOOKING MENUS ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }

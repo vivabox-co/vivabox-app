@@ -4,6 +4,7 @@ import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
 import { regenerateGuardianLink } from "@/lib/services/guardian"
 import { sendGuardianBookingRequestEmail } from "@/lib/services/guardianEmail"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Renvoi du lien de confirmation à l'adulte responsable depuis le suivi
 // (bénéficiaire mineur), avec correction possible de l'email de l'adulte.
@@ -32,7 +33,7 @@ export async function POST(
       .maybeSingle()
 
     if (sessionError) {
-      console.error("GUARDIAN RESEND SESSION ERROR:", sessionError)
+      reportServerError(req, "GUARDIAN RESEND SESSION ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
     if (!session || session.revoked_at || new Date(session.expires_at) < new Date()) {
@@ -61,7 +62,7 @@ export async function POST(
         .update({ guardian_email: newEmail })
         .eq("id", session.activation_code_id)
       if (emailError) {
-        console.error("GUARDIAN EMAIL UPDATE ERROR:", emailError)
+        reportServerError(req, "GUARDIAN EMAIL UPDATE ERROR", emailError)
         return NextResponse.json({ success: false, error: "SERVER_ERROR" })
       }
     }
@@ -85,7 +86,7 @@ export async function POST(
     await sendGuardianBookingRequestEmail(supabase, bookingId, result.token, result.nonce)
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("GUARDIAN RESEND ERROR:", error)
+    reportServerError(req, "GUARDIAN RESEND ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }

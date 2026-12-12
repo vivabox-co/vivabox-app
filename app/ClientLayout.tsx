@@ -7,6 +7,7 @@ import DesktopGate from "@/components/ui/DesktopGate"
 import OrientationLock from "@/components/ui/OrientationLock"
 import RouteLoaderOverlay from "@/components/ui/RouteLoaderOverlay"
 import { useUI } from "@/components/ui/UIContext"
+import { flushErrorReports } from "@/lib/utils/reportError"
 // Import pour effet de bord : démarre l'écoute de beforeinstallprompt dès le
 // premier chargement de l'app (voir ce fichier) — sans ça, un event reçu
 // avant que la personne n'atteigne /mapa serait manqué, car InstallAppCard
@@ -49,6 +50,15 @@ export default function ClientLayout({
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js")
     }
+  }, [])
+
+  // Signalements de blocage restés sur le téléphone (réseau coupé au moment
+  // de l'erreur) : envoyés à l'ouverture et au retour de la connexion.
+  useEffect(() => {
+    const flush = () => void flushErrorReports()
+    flush()
+    window.addEventListener("online", flush)
+    return () => window.removeEventListener("online", flush)
   }, [])
 
   useEffect(() => {

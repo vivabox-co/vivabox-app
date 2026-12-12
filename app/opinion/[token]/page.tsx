@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import ReviewFlow, { saveReviewWithToken } from "@/components/review/ReviewFlow"
 import { parseReviewNota, type ReviewNota } from "@/lib/utils/reviewNota"
+import { reportError } from "@/lib/utils/reportError"
 
 type Context = { experienceTitle: string; firstName: string; reviewed: boolean }
 type Phase = "loading" | "ready" | "paused" | "closed" | "reviewed" | "invalid" | "expired" | "not-ready" | "error"
@@ -30,9 +31,15 @@ export default function OpinionPage() {
         } else if (status === 410) setPhase("expired")
         else if (status === 409) setPhase("not-ready")
         else if (status === 404) setPhase("invalid")
-        else setPhase("error")
+        else {
+          reportError("Page d'avis", data.error)
+          setPhase("error")
+        }
       })
-      .catch(() => setPhase("error"))
+      .catch((err) => {
+        reportError("Page d'avis", "NETWORK_ERROR", { detail: err })
+        setPhase("error")
+      })
   }, [token])
 
   return (
