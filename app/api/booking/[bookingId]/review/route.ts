@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { submitReview, REVIEW_COLUMNS } from "@/lib/services/reviewSubmit"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Table booking_reviews : voir docs/sql/booking_reviews.sql (migration
 // idempotente, À EXÉCUTER DANS SUPABASE avant de déployer cette route).
@@ -28,7 +29,7 @@ async function resolveOwnedBooking(req: NextRequest, bookingId: string) {
     .maybeSingle()
 
   if (sessionError) {
-    console.error("BOOKING REVIEW SESSION ERROR:", sessionError)
+    reportServerError(req, "BOOKING REVIEW SESSION ERROR", sessionError)
     return { error: NextResponse.json({ success: false, error: "SERVER_ERROR" }) }
   }
   if (!session || session.revoked_at || new Date(session.expires_at) < new Date()) {
@@ -42,7 +43,7 @@ async function resolveOwnedBooking(req: NextRequest, bookingId: string) {
     .maybeSingle()
 
   if (bookingError) {
-    console.error("BOOKING REVIEW FETCH ERROR:", bookingError)
+    reportServerError(req, "BOOKING REVIEW FETCH ERROR", bookingError)
     return { error: NextResponse.json({ success: false, error: "SERVER_ERROR" }) }
   }
   if (!booking || booking.activation_code_id !== session.activation_code_id) {
@@ -69,14 +70,14 @@ export async function GET(
       .maybeSingle()
 
     if (error) {
-      console.error("BOOKING REVIEW GET ERROR:", error)
+      reportServerError(req, "BOOKING REVIEW GET ERROR", error)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
     return NextResponse.json({ success: true, data: review });
 
   } catch (error) {
-    console.error("BOOKING REVIEW GET ERROR:", error)
+    reportServerError(req, "BOOKING REVIEW GET ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }
@@ -96,7 +97,7 @@ export async function POST(
     return NextResponse.json(result.body, result.status ? { status: result.status } : undefined);
 
   } catch (error) {
-    console.error("BOOKING REVIEW POST ERROR:", error)
+    reportServerError(req, "BOOKING REVIEW POST ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }

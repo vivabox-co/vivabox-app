@@ -3,6 +3,7 @@ import { getSupabase } from "@/lib/services/supabase"
 import { fetchWompiTransaction, getWompiPublicKey } from "@/lib/services/wompi"
 import { buildSurplusReference } from "@/lib/utils/bookingSurplusReference"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Appelée depuis /reservar/seguimiento juste après le Widget Wompi (retour
 // synchrone du callback .open(), ou redirection ?id=... pour PSE/Nequi) —
@@ -64,14 +65,14 @@ export async function POST(
       .eq("extra_payment_status", "pending")
 
     if (updateError) {
-      console.error("BOOKING VERIFY-PAYMENT UPDATE ERROR:", updateError)
+      reportServerError(req, "BOOKING VERIFY-PAYMENT UPDATE ERROR", updateError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
     return NextResponse.json({ success: true, status: "approved" })
 
   } catch (error) {
-    console.error("BOOKING VERIFY-PAYMENT ERROR:", error)
+    reportServerError(req, "BOOKING VERIFY-PAYMENT ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }

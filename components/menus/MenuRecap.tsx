@@ -5,6 +5,7 @@ import type { MenuOption, StoredMenuChoice } from "@/lib/constants/menus"
 import { getWhatsAppLink } from "@/lib/constants/contact"
 import MenuIcon from "./MenuIcon"
 import MenuPicker from "./MenuPicker"
+import { reportError } from "@/lib/utils/reportError"
 
 // Menus d'une réservation existante, modifiables tant que le lieu n'a pas
 // confirmé (le serveur revérifie, voir /api/booking/[bookingId]/menus).
@@ -40,13 +41,15 @@ export default function MenuRecap({
         setDraft(null)
         onSaved?.()
       } else {
+        if (data.error !== "INVALID_STATUS") reportError("Changement de menu", data.error, { bookingId })
         setError(
           data.error === "INVALID_STATUS"
             ? "El lugar ya confirmó tu reserva: escríbenos para cambiar el menú."
             : "No pudimos guardar el cambio. Intenta de nuevo."
         )
       }
-    } catch {
+    } catch (err) {
+      reportError("Changement de menu", "NETWORK_ERROR", { bookingId, detail: err })
       setError("Error de conexión. Intenta de nuevo.")
     } finally {
       setSaving(false)

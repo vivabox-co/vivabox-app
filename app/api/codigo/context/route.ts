@@ -3,6 +3,7 @@ import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { SESSION_VALIDITY_DAYS, SESSION_RENEWAL_THRESHOLD_DAYS } from "@/lib/constants/session"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // estado renvoyé au middleware, dans le vocabulaire historique (ère Google
 // Sheets) qu'il attend déjà : Activada / Reservada / Confirmada. "Rechazada"
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     if (sessionError) {
-      console.error('Error in /api/codigo/context (session):', sessionError);
+      reportServerError(req, "Error in /api/codigo/context (session)", sessionError);
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle()
 
     if (bookingError) {
-      console.error('Error in /api/codigo/context (booking):', bookingError);
+      reportServerError(req, "Error in /api/codigo/context (booking)", bookingError);
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -117,7 +118,7 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error in /api/codigo/context:', error);
+    reportServerError(req, "Error in /api/codigo/context", error);
     return NextResponse.json({ success: false, error: "SERVER_ERROR" });
   }
 }

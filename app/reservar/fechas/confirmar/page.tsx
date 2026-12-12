@@ -20,6 +20,7 @@ import {
 } from "@/lib/constants/bookingFields"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 import { clampExtraPeople, getBaseCapacity } from "@/lib/constants/pricing"
+import { reportError } from "@/lib/utils/reportError"
 
 // Pas de constante ES partagée pour les abréviations de jour dans le projet
 // (voir app/reservar/fechas/page.tsx et DatePickerModal.tsx, même souci) —
@@ -64,7 +65,6 @@ export default function ConfirmarReservaPage() {
     reservationDates,
     reservationExtraPeople,
     reservationHours,
-    clearReservationDraft,
   } = useUI()
 
   const [beneficiaryName, setBeneficiaryName] = useState("")
@@ -202,9 +202,11 @@ export default function ConfirmarReservaPage() {
       const data = await response.json()
 
       if (data.success && data.bookingId) {
-        clearReservationDraft()
+        // Le brouillon est vidé par la page de confirmation : le vider ici
+        // déclenchait la garde plus haut, qui remplaçait la confirmation.
         router.push(`/reservar/fechas/confirmacion?bookingId=${data.bookingId}`)
       } else {
+        reportError("Envoi de la réservation", data.error)
         setError(
           data.error === "INVALID_MENUS"
             ? "Revisa los menús: la carta pudo cambiar. Recarga la página y vuelve a elegirlos."
@@ -216,7 +218,8 @@ export default function ConfirmarReservaPage() {
         )
         setSubmitting(false)
       }
-    } catch {
+    } catch (err) {
+      reportError("Envoi de la réservation", "NETWORK_ERROR", { detail: err })
       setError("Error de conexión. Intenta de nuevo.")
       setSubmitting(false)
     }

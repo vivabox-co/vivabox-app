@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Distinct de PATCH sur /api/booking/[bookingId] (annulation, réservée à
 // l'équipe via ADMIN_API_KEY) : ici c'est le client lui-même, via sa propre
@@ -39,7 +40,7 @@ export async function POST(
       .maybeSingle()
 
     if (sessionError) {
-      console.error("BOOKING RESCHEDULE SESSION ERROR:", sessionError)
+      reportServerError(req, "BOOKING RESCHEDULE SESSION ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -54,7 +55,7 @@ export async function POST(
       .maybeSingle()
 
     if (bookingError) {
-      console.error("BOOKING RESCHEDULE FETCH ERROR:", bookingError)
+      reportServerError(req, "BOOKING RESCHEDULE FETCH ERROR", bookingError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -94,7 +95,7 @@ export async function POST(
       .maybeSingle()
 
     if (updateError) {
-      console.error("BOOKING RESCHEDULE UPDATE ERROR:", updateError)
+      reportServerError(req, "BOOKING RESCHEDULE UPDATE ERROR", updateError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
@@ -117,7 +118,7 @@ export async function POST(
     return NextResponse.json({ success: true, data: updated });
 
   } catch (error) {
-    console.error("BOOKING RESCHEDULE ERROR:", error)
+    reportServerError(req, "BOOKING RESCHEDULE ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 });
   }
 }

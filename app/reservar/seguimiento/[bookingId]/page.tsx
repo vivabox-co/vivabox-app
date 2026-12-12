@@ -25,6 +25,7 @@ import { RescheduleHistoryNote } from "./_components/RescheduleHistoryNote"
 import MenuRecap from "@/components/menus/MenuRecap"
 import { RejectAlternativeStep } from "./_components/RejectAlternativeStep"
 import { errorContainer, errorCard, errorLogo, errorTitle, errorText, errorButton } from "./_components/styles"
+import { reportError } from "@/lib/utils/reportError"
 
 // Délai de la mise en scène "requested" → "waiting_provider" (voir l'effet
 // progressReveal plus bas), ancré sur booking.requestedSeenAt.
@@ -116,10 +117,21 @@ export default function SeguimientoPage() {
     // autres pages qui font le même GET (confirmacion, experiencia, ayuda)
     // ne doivent pas démarrer l'horloge des 6s avant que le bénéficiaire
     // n'ait réellement atteint cette page.
-    return fetch(`/api/booking/${bookingId}?track=1`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.success && data.data) {
+    // Une coupure d'un instant ne doit pas afficher l'écran d'erreur : un
+    // second essai, puis seulement on le montre et on le signale.
+    const load = (attempt: number): Promise<void> => {
+      const fail = async (code: string, detail?: unknown) => {
+        if (attempt === 1 && (code === "NETWORK_ERROR" || code === "SERVER_ERROR")) {
+          await new Promise((resolve) => setTimeout(resolve, 1500))
+          return load(2)
+        }
+        reportError("Suivi de réservation", code, { bookingId, detail })
+        setError(code)
+      }
+      return fetch(`/api/booking/${bookingId}?track=1`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data.success || !data.data) return fail(data.error || "BOOKING_NOT_FOUND")
           setBooking(data.data)
           setError(null)
           // Miroir du statut dans localStorage : ClientLayout s'en sert pour
@@ -128,14 +140,13 @@ export default function SeguimientoPage() {
           // la réservation est "rejected", pour ne pas coincer indéfiniment
           // un user qui veut repartir choisir une autre expérience.
           localStorage.setItem("currentBooking", JSON.stringify({ id: bookingId, status: data.data.status }))
-        } else {
-          setError(data.error || "BOOKING_NOT_FOUND")
-        }
-      })
-      .catch(err => {
-        console.error("Error fetching booking:", err)
-        setError("NETWORK_ERROR")
-      })
+        })
+        .catch(err => {
+          console.error("Error fetching booking:", err)
+          return fail("NETWORK_ERROR", err)
+        })
+    }
+    return load(1)
   }, [bookingId])
 
   useEffect(() => {
@@ -162,9 +173,11 @@ export default function SeguimientoPage() {
           setPayError("No pudimos procesar tu pago. Puedes intentarlo de nuevo.")
         }
         if (data.success) return fetchBooking()
+        reportError("Vérification du paiement", data.error, { bookingId })
       })
       .catch((err) => {
         console.error("Error verifying payment:", err)
+        reportError("Vérification du paiement", "NETWORK_ERROR", { bookingId, detail: err })
         setPayError("No pudimos confirmar tu pago. Puedes intentarlo de nuevo.")
       })
       .finally(() => setPayLoading(false))
@@ -191,6 +204,7 @@ export default function SeguimientoPage() {
       const data = await res.json()
 
       if (!data.success) {
+        reportError("Paiement du supplément", data.error, { bookingId })
         setPayError("No pudimos iniciar el pago. Intenta de nuevo o contáctanos.")
         setPayLoading(false)
         return
@@ -218,6 +232,7 @@ export default function SeguimientoPage() {
       })
     } catch (err) {
       console.error("Error starting payment:", err)
+      reportError("Paiement du supplément", "NETWORK_ERROR", { bookingId, detail: err })
       setPayError("Error de conexión. Intenta de nuevo.")
       setPayLoading(false)
     }
@@ -250,6 +265,7 @@ export default function SeguimientoPage() {
         await fetchBooking()
         return null
       }
+      reportError("Renvoi de l'email à l'adulte", data.error, { bookingId })
       switch (data.error) {
         case "TOO_SOON":
           return "Espera unos minutos antes de reenviarlo."
@@ -263,7 +279,8 @@ export default function SeguimientoPage() {
         default:
           return "No pudimos reenviarlo. Intenta de nuevo."
       }
-    } catch {
+    } catch (err) {
+      reportError("Renvoi de l'email à l'adulte", "NETWORK_ERROR", { bookingId, detail: err })
       return "Error de conexión. Intenta de nuevo."
     }
   }
@@ -375,6 +392,7 @@ export default function SeguimientoPage() {
       const data = await res.json()
 
       if (!data.success) {
+        reportError("Réponse à la date proposée", data.error, { bookingId })
         setActionError("No pudimos procesar tu respuesta. Intenta de nuevo o contáctanos.")
         return
       }
@@ -401,6 +419,7 @@ export default function SeguimientoPage() {
       }
     } catch (err) {
       console.error("Error responding to alternative date:", err)
+      reportError("Réponse à la date proposée", "NETWORK_ERROR", { bookingId, detail: err })
       setActionError("No pudimos procesar tu respuesta. Intenta de nuevo o contáctanos.")
     } finally {
       setActionPending(false)
@@ -420,7 +439,20 @@ export default function SeguimientoPage() {
           <img src="/logo/LogoVivaboxSVG.svg" alt="Vivabox" style={errorLogo} />
           <h1 style={errorTitle}>No pudimos cargar tu reserva</h1>
           <p style={errorText}>Por favor, intenta de nuevo más tarde o contáctanos si el problema continúa.</p>
-          <button className="vb-btn-primary" onClick={() => router.push("/mapa")} style={errorButton}>
+          <button
+            className="vb-btn-primary"
+            onClick={() => {
+              setLoading(true)
+              fetchBooking().finally(() => setLoading(false))
+            }}
+            style={errorButton}
+          >
+            Reintentar
+          </button>
+          <button
+            onClick={() => router.push("/mapa")}
+            style={{ marginTop: 14, background: "none", border: "none", fontSize: 14, textDecoration: "underline", cursor: "pointer", color: "#666" }}
+          >
             Volver al mapa
           </button>
         </div>

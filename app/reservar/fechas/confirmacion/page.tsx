@@ -10,7 +10,7 @@ import { LEGAL_PRIVACY_PATH } from "@/lib/constants/legal"
 function ConfirmacionContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { setHideNav, selectedExperience } = useUI()
+  const { setHideNav, selectedExperience, clearReservationDraft } = useUI()
   const bookingId = searchParams.get("bookingId")
   const [bookedImage, setBookedImage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -30,6 +30,13 @@ function ConfirmacionContent() {
     setHideNav(true)
     return () => setHideNav(false)
   }, [setHideNav])
+
+  // La demande est partie : le brouillon (dates, personnes, horaires) ne sert
+  // plus. Vidé ici et non sur /confirmar (voir handleSubmit là-bas).
+  useEffect(() => {
+    if (bookingId) clearReservationDraft()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingId])
 
   useEffect(() => {
     if (!bookingId) {

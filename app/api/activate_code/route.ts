@@ -11,6 +11,7 @@ import { raiseAlert } from "@/lib/services/securityAlert"
 import { sendWelcomeEmail } from "@/lib/services/beneficiaryEmail"
 import { sendGuardianActivationEmail } from "@/lib/services/guardianEmail"
 import { parseIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 const RATE_LIMIT_MAX_ATTEMPTS = 5
 const RATE_LIMIT_WINDOW_MINUTES = 15
@@ -138,7 +139,7 @@ export async function POST(req: Request) {
       .maybeSingle()
 
     if (updateError) {
-      console.error("ACTIVATE UPDATE ERROR:", updateError)
+      reportServerError(req, "ACTIVATE UPDATE ERROR", updateError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -192,7 +193,7 @@ export async function POST(req: Request) {
       })
 
     if (sessionError) {
-      console.error("SESSION INSERT ERROR:", sessionError)
+      reportServerError(req, "SESSION INSERT ERROR", sessionError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
@@ -207,7 +208,7 @@ export async function POST(req: Request) {
     return response
 
   } catch (err) {
-    console.error("ACTIVATE API ERROR:", err)
+    reportServerError(req, "ACTIVATE API ERROR", err)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" })
   }
 }

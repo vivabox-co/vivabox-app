@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 import { decideGuardianBooking, lookupGuardianToken } from "@/lib/services/guardian"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Routes publiques (voir middleware) : l'adulte n'a pas de session, le jeton
 // aléatoire du lien reçu par email EST son autorisation. Seul son hash est en
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       },
     })
   } catch (error) {
-    console.error("GUARDIAN GET ERROR:", error)
+    reportServerError(req, "GUARDIAN GET ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
     return NextResponse.json({ success: true, decision })
   } catch (error) {
-    console.error("GUARDIAN POST ERROR:", error)
+    reportServerError(req, "GUARDIAN POST ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }

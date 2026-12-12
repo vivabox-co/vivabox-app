@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import VivaboxLogo from '@/components/ui/VivaboxLogo'
 import { whatsappLink } from '@/lib/constants/whatsapp'
+import { reportError } from "@/lib/utils/reportError"
 
 type Mood = 'love' | 'ok' | 'bad'
 type Step = 'mood' | 'reasons' | 'vivabox' | 'comment' | 'thanks'
@@ -58,8 +59,10 @@ function postReview(url: string): SaveReview {
         body: JSON.stringify(payload),
       })
       const data = await res.json()
+      if (!data.success) reportError("Envoi d'un avis", data.error)
       return data.success ? { ok: true } : { ok: false, error: String(data.error ?? 'SERVER_ERROR') }
-    } catch {
+    } catch (err) {
+      reportError("Envoi d'un avis", 'NETWORK_ERROR', { detail: err })
       return { ok: false, error: 'NETWORK_ERROR' }
     }
   }

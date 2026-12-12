@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Calendar, Sunrise, Sun, Sunset, X } from "lucide-react"
 import DatePickerModal from "./DatePickerModal"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
+import { reportError } from "@/lib/utils/reportError"
 
 type Moment = "morning" | "afternoon" | "night"
 
@@ -46,10 +47,12 @@ export default function RescheduleModal({ bookingId, onClose, onSuccess }: Props
         onSuccess({ date: data.data?.requested_date ?? date, time: timeMatch ? timeMatch[1].trim() : "" })
         onClose()
       } else {
+        reportError("Changement de dates", data.error, { bookingId })
         setError("No pudimos actualizar tus fechas. Intenta de nuevo.")
       }
     } catch (err) {
       console.error("Error rescheduling booking:", err)
+      reportError("Changement de dates", "NETWORK_ERROR", { bookingId, detail: err })
       setError("Error de conexión. Intenta de nuevo.")
     } finally {
       setSubmitting(false)

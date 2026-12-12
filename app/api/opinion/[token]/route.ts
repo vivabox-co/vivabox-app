@@ -5,6 +5,7 @@ import { lookupReviewToken } from "@/lib/services/reviewLink"
 import { submitReview, REVIEW_COLUMNS } from "@/lib/services/reviewSubmit"
 import { loadPublishedExperiences } from "@/lib/services/experienceCatalog"
 import { firstName } from "@/lib/services/beneficiaryEmail"
+import { reportServerError } from "@/lib/services/errorAlert"
 
 // Routes publiques (voir proxy.ts) : pas de session, le jeton du lien reçu par
 // email / WhatsApp EST l'autorisation, et il ne vaut que pour l'avis d'UNE
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       },
     })
   } catch (error) {
-    console.error("REVIEW LINK GET ERROR:", error)
+    reportServerError(req, "REVIEW LINK GET ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     // La réponse ne renvoie que l'avis lui-même (colonnes de l'avis).
     return NextResponse.json(result.body, result.status ? { status: result.status } : undefined)
   } catch (error) {
-    console.error("REVIEW LINK POST ERROR:", error)
+    reportServerError(req, "REVIEW LINK POST ERROR", error)
     return NextResponse.json({ success: false, error: "SERVER_ERROR" }, { status: 500 })
   }
 }
