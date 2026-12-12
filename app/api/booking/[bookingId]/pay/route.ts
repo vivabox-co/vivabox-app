@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
-import { computeIntegritySignature, getWompiPublicKey } from "@/lib/services/wompi"
+import { computeIntegritySignature, getWompiPublicKey, isOnlinePaymentAvailable } from "@/lib/services/wompi"
 import { buildSurplusReference } from "@/lib/utils/bookingSurplusReference"
 
 // Démarre le paiement du supplément "personas extra" — uniquement possible
@@ -59,6 +59,10 @@ export async function POST(
 
     if (booking.status !== "confirmed" || booking.extra_payment_status !== "pending" || !booking.extra_people_amount) {
       return NextResponse.json({ success: false, error: "PAYMENT_NOT_AVAILABLE" })
+    }
+
+    if (!isOnlinePaymentAvailable()) {
+      return NextResponse.json({ success: false, error: "PAYMENT_UNAVAILABLE" })
     }
 
     const reference = buildSurplusReference(booking.id)

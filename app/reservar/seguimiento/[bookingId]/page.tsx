@@ -516,6 +516,7 @@ export default function SeguimientoPage() {
           extraPeople={booking.extraPeople}
           extraAmount={booking.extraAmount}
           paid={booking.extraPaymentStatus === "paid"}
+          onlinePayment={booking.extraPaymentOnline}
           widgetReady={widgetReady}
           loading={payLoading}
           error={payError}

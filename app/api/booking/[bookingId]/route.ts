@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isOnlinePaymentAvailable } from "@/lib/services/wompi"
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
@@ -279,6 +280,7 @@ export async function GET(
         extraUnitPrice: booking.extra_people_unit_price ?? null,
         extraAmount: booking.extra_people_amount ?? null,
         extraPaymentStatus: booking.extra_payment_status ?? "not_required",
+        extraPaymentOnline: isOnlinePaymentAvailable(),
       },
     });
 

@@ -10,6 +10,16 @@ function getWompiApiBase(publicKey: string): string {
     : "https://sandbox.wompi.co/v1"
 }
 
+// Le paiement en ligne du supplément n'est proposé que s'il peut vraiment
+// encaisser : les deux clés présentes et, en production, une clé de
+// production (une clé de test accepterait un paiement fictif). Sinon l'écran
+// et l'e-mail annoncent que l'équipe contactera la personne.
+export function isOnlinePaymentAvailable(): boolean {
+  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY
+  if (!key || !process.env.WOMPI_INTEGRITY_SECRET) return false
+  return process.env.VERCEL_ENV !== "production" || key.startsWith("pub_prod_")
+}
+
 export function getWompiPublicKey(): string {
   const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY
   if (!key) throw new Error("NEXT_PUBLIC_WOMPI_PUBLIC_KEY no configurada")
