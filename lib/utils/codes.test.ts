@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { normalizeCode } from "./normalizeCode"
 import { isValidEmail } from "./isValidEmail"
 import { buildSurplusReference } from "./bookingSurplusReference"
-import { EXTRA_PERSON_PRICE_COP } from "@/lib/constants/pricing"
 
 describe("normalizeCode", () => {
   it("ignore casse, espaces et tirets", () => {
@@ -26,8 +25,5 @@ describe("isValidEmail", () => {
 describe("paiement du supplément", () => {
   it("garde le préfixe de référence attendu par le webhook", () => {
     expect(buildSurplusReference("abc-123")).toBe("booking-surplus-abc-123")
-  })
-  it("tarif par personne supplémentaire inchangé", () => {
-    expect(EXTRA_PERSON_PRICE_COP).toBe(175000)
   })
 })

@@ -12,6 +12,7 @@ import {
   parseGuestDetails,
   type GuestDetails,
 } from "@/lib/constants/bookingFields"
+import { clampExtraPeople, getBaseCapacity, getExtraPersonPrice } from "@/lib/constants/pricing"
 
 const UNIQUE_VIOLATION = "23505"
 
@@ -40,17 +41,9 @@ export async function POST(req: NextRequest) {
     const requestedDates = Array.isArray(body.fechasDeseadas)
       ? body.fechasDeseadas.filter((d: unknown): d is string => typeof d === "string" && d.length > 0).slice(0, 3)
       : requestedDate ? [requestedDate] : null
-    const cantidadPersonas = body.cantidadPersonas
+    const requestedExtra = Number(body.extraPeople ?? 0)
     const mensaje = typeof body.mensaje === "string" ? body.mensaje : ""
     const whatsapp = typeof body.whatsapp === "string" ? body.whatsapp.trim().slice(0, 30) : ""
-    // La table bookings n'a pas de colonne dédiée au nombre de personnes ni
-    // au WhatsApp du bénéficiaire — repliés dans message pour ne pas modifier
-    // le schéma partagé avec le site vitrine (même logique que Horario avant).
-    const message = [mensaje, cantidadPersonas ? `Personas: ${cantidadPersonas}` : null, whatsapp ? `WhatsApp: ${whatsapp}` : null]
-      .filter(Boolean)
-      .join(" · ")
-      .slice(0, 500)
-
     if (!experienceCode) {
       return NextResponse.json({ success: false, error: "INVALID_INPUT" });
     }
@@ -59,14 +52,26 @@ export async function POST(req: NextRequest) {
     // voir lib/constants/bookingFields.ts. Catégorie/activité relues côté
     // serveur pour ne pas dépendre de ce qu'envoie le client. Si le catalogue
     // est indisponible on n'enregistre rien plutôt que de bloquer la
-    // réservation.
+    // réservation — sauf avec des personnes en plus : sans la fiche, le
+    // supplément serait perdu.
     let guestDetails: GuestDetails | null = null
+    let cantidadPersonas = body.cantidadPersonas
+    let extraPeople = 0
+    let extraUnitPrice: number | null = null
     try {
       const experiences = await loadPublishedExperiences()
       const exp = experiences.find((e) => e.id === experienceCode)
       if (exp) {
-        const people = Number(cantidadPersonas)
-        const requirements = getBookingRequirements(exp.category, exp.activity_key, Number.isFinite(people) ? people : 1)
+        // Le prix, le maximum et le nombre total viennent de la fiche, jamais
+        // du client.
+        if (requestedExtra !== clampExtraPeople(exp, requestedExtra)) {
+          return NextResponse.json({ success: false, error: "INVALID_EXTRA_PEOPLE" });
+        }
+        extraPeople = requestedExtra
+        extraUnitPrice = extraPeople > 0 ? getExtraPersonPrice(exp) : null
+        cantidadPersonas = getBaseCapacity(exp) + extraPeople
+        const people = cantidadPersonas
+        const requirements = getBookingRequirements(exp.category, exp.activity_key, people)
         if (hasAnyRequirement(requirements)) {
           guestDetails = parseGuestDetails(requirements, body.guestDetails)
           if (!guestDetails) {
@@ -79,6 +84,18 @@ export async function POST(req: NextRequest) {
     } catch (catalogError) {
       console.error("BOOKING CATALOG LOOKUP ERROR:", catalogError)
     }
+
+    if (requestedExtra !== 0 && extraUnitPrice === null) {
+      return NextResponse.json({ success: false, error: "SERVER_ERROR" });
+    }
+
+    // La table bookings n'a pas de colonne dédiée au nombre de personnes ni
+    // au WhatsApp du bénéficiaire — repliés dans message pour ne pas modifier
+    // le schéma partagé avec le site vitrine (même logique que Horario avant).
+    const message = [mensaje, cantidadPersonas ? `Personas: ${cantidadPersonas}` : null, whatsapp ? `WhatsApp: ${whatsapp}` : null]
+      .filter(Boolean)
+      .join(" · ")
+      .slice(0, 500)
 
     const supabase = getSupabase()
 
@@ -125,6 +142,9 @@ export async function POST(req: NextRequest) {
         requested_date: requestedDate,
         requested_dates: requestedDates,
         message,
+        extra_people: extraPeople,
+        extra_people_unit_price: extraUnitPrice,
+        extra_people_amount: extraUnitPrice === null ? null : extraPeople * extraUnitPrice,
         ...(guestDetails ? { guest_details: guestDetails } : {}),
         ...(guardianLink
           ? {

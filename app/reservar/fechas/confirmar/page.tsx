@@ -16,6 +16,7 @@ import {
   type GuestDetailsDraft,
 } from "@/lib/constants/bookingFields"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
+import { clampExtraPeople, getBaseCapacity } from "@/lib/constants/pricing"
 
 // Pas de constante ES partagée pour les abréviations de jour dans le projet
 // (voir app/reservar/fechas/page.tsx et DatePickerModal.tsx, même souci) —
@@ -114,8 +115,8 @@ export default function ConfirmarReservaPage() {
   }
 
   const exp = selectedExperience
-  const baseCapacity = exp.format === "duo" || exp.format === "solo o duo" ? 2 : 1
-  const totalPeople = baseCapacity + reservationExtraPeople
+  const extraPeople = clampExtraPeople(exp, reservationExtraPeople)
+  const totalPeople = getBaseCapacity(exp) + extraPeople
   const preferredDate = reservationDates[0]
 
   const requirements = getBookingRequirements(exp.category, exp.activity_key, totalPeople)
@@ -168,7 +169,7 @@ export default function ConfirmarReservaPage() {
           fechaDeseada: preferredDate,
           fechasDeseadas: reservationDates,
           cantidadPersonas: totalPeople,
-          extraPeople: reservationExtraPeople,
+          extraPeople,
           whatsapp,
           mensaje: `Horario: ${horarioValue}`,
           guestDetails,
@@ -184,6 +185,8 @@ export default function ConfirmarReservaPage() {
         setError(
           data.error === "INVALID_GUEST_DETAILS"
             ? "Revisa los datos que te pedimos: hay algún campo incompleto o inválido."
+            : data.error === "INVALID_EXTRA_PEOPLE"
+            ? "Esta experiencia no admite esa cantidad de personas extra. Vuelve a Fechas y personas para ajustarla."
             : "No se pudo enviar la solicitud. Por favor, intenta de nuevo."
         )
         setSubmitting(false)
