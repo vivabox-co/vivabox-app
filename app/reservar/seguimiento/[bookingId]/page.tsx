@@ -22,7 +22,6 @@ import { ExtraPeoplePaymentCard } from "./_components/ExtraPeoplePaymentCard"
 import { GuardianPendingCard } from "./_components/GuardianPendingCard"
 import { AlternativeProposalStep } from "./_components/AlternativeProposalStep"
 import { RescheduleHistoryNote } from "./_components/RescheduleHistoryNote"
-import MenuRecap from "@/components/menus/MenuRecap"
 import { RejectAlternativeStep } from "./_components/RejectAlternativeStep"
 import { errorContainer, errorCard, errorLogo, errorTitle, errorText, errorButton } from "./_components/styles"
 
@@ -526,16 +525,6 @@ export default function SeguimientoPage() {
       )}
 
       <RescheduleHistoryNote history={booking.rescheduleHistory} />
-
-      {!!booking.menus?.length && status !== "rejected" && status !== "done" && (
-        <MenuRecap
-          bookingId={bookingId}
-          choices={booking.menus}
-          menus={realExperience?.menus}
-          editable={booking.menusEditable}
-          onSaved={fetchBooking}
-        />
-      )}
 
       {guardianPending && (
         <GuardianPendingCard
