@@ -137,7 +137,6 @@ function mapRow(row: Record<string, string>): Experience | null {
     environment: clean(row.entorno) as Environment,
     temperature: normalizeTemperature(row.temperatura),
     badges: toArray(row.claves_eleccion, "|"),
-    providerPhone: clean(row.proveedor_telefono),
     needsPhone: toBool(row.requiere_telefono),
     needsPeopleCount: toBool(row.requiere_num_personas),
     extraPeopleOption: {

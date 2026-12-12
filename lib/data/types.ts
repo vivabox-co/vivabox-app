@@ -100,7 +100,6 @@ export type Experience = {
   /* 🔑 DONNÉES UTILISÉES APRÈS CONFIRMATION */
   address?: string              // affiché après confirmation
   meetingPointNote?: string
-  providerPhone?: string
 
   /* 🔴 LOGIQUE RÉSERVATION */
   needsPhone: boolean

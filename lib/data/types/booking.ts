@@ -1,4 +1,5 @@
 import { BookingStatus } from "@/components/ui/BookingTimeline"
+import type { Place } from "@/lib/utils/arrivalInfo"
 
 export type Booking = {
   id: string
@@ -7,6 +8,10 @@ export type Booking = {
   time: string
   status: BookingStatus
   createdAt: string
+
+  // Renseignés seulement pour une réservation confirmée ou terminée.
+  place?: Place | null
+  beneficiaryFirstName?: string
 
   // Horodatage serveur de la 1ère fois où /reservar/seguimiento a chargé
   // cette réservation alors qu'elle était "requested" — sert uniquement à
