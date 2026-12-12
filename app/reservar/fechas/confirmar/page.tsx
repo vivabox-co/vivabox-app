@@ -13,6 +13,7 @@ import {
   emptyGuestDetails,
   getBookingRequirements,
   isGuestDetailsComplete,
+  missingAnswers,
   type GuestDetailsDraft,
 } from "@/lib/constants/bookingFields"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
@@ -125,6 +126,7 @@ export default function ConfirmarReservaPage() {
   const picks = menus.length ? Array.from({ length: totalPeople }, (_, i) => menuPicks[i] ?? null) : []
   const missingMenus = picks.filter((p) => !p).length
   const isFormComplete = whatsappValid && missingMenus === 0 && isGuestDetailsComplete(requirements, guestDetails)
+  const missing = [...(whatsappValid ? [] : ["tu WhatsApp"]), ...missingAnswers(requirements, guestDetails)]
   const horarioValue = buildHorarioValue(reservationDates, reservationHours)
 
   function startEditName() {
@@ -334,6 +336,11 @@ export default function ConfirmarReservaPage() {
           </>
         )}
       </button>
+      {missing.length > 0 && (
+        <p style={{ margin: "8px 20px 0", textAlign: "center", fontSize: 12.5, color: "#B45309" }} role="status">
+          Falta responder: {missing.join(", ")}
+        </p>
+      )}
     </div>
   )
 }
