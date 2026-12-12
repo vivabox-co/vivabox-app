@@ -282,11 +282,11 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
                   key={o.value}
                   type="button"
                   aria-pressed={on}
-                  onClick={() =>
-                    set({
-                      dietary: on ? value.dietary.filter((d) => d !== o.value) : [...value.dietary, o.value],
-                    })
-                  }
+                  onClick={() => {
+                    if (on) set({ dietary: value.dietary.filter((d) => d !== o.value) })
+                    else if (o.value === "ninguna") set({ dietary: [o.value], dietaryNote: "" })
+                    else set({ dietary: [...value.dietary.filter((d) => d !== "ninguna"), o.value] })
+                  }}
                   style={on ? chipOn : chip}
                 >
                   {o.label}
@@ -297,11 +297,16 @@ export default function GuestDetailsForm({ requirements: r, value, onChange }: P
           <label style={fieldLabel}>Algo más que debamos saber</label>
           <input
             value={value.dietaryNote}
-            onChange={(e) => set({ dietaryNote: e.target.value })}
+            onChange={(e) =>
+              set({
+                dietaryNote: e.target.value,
+                ...(e.target.value ? { dietary: value.dietary.filter((d) => d !== "ninguna") } : {}),
+              })
+            }
             placeholder="Ej. alergia al maní"
             style={input}
           />
-          <p style={helperText}>Opcional. El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
+          <p style={helperText}>Marca al menos una opción; si no tienes ninguna, marca «Ninguna». El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas.</p>
         </section>
       )}
 

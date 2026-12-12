@@ -56,7 +56,13 @@ describe("parseGuestDetails", () => {
   })
   it("gastro : ne garde que les régimes connus", () => {
     const g = getBookingRequirements("gastro", "x", 1)
-    const out = parseGuestDetails(g, { consent: true, dietary: ["inconnu", 42] })
-    expect(out?.dietary).toEqual({ tags: [] })
+    const out = parseGuestDetails(g, { consent: true, dietary: ["inconnu", 42, "gluten"] })
+    expect(out?.dietary).toEqual({ tags: ["gluten"] })
+  })
+  it("gastro : exige une réponse, « ninguna » comprise", () => {
+    const g = getBookingRequirements("gastro", "x", 1)
+    expect(parseGuestDetails(g, { consent: true, dietary: [] })).toBeNull()
+    expect(parseGuestDetails(g, { consent: true, dietary: ["ninguna"] })?.dietary).toEqual({ tags: ["ninguna"] })
+    expect(parseGuestDetails(g, { consent: true, dietary: ["ninguna", "gluten"] })?.dietary).toEqual({ tags: ["gluten"] })
   })
 })
