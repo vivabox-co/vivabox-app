@@ -25,6 +25,7 @@ export function ExtraPeoplePaymentCard({
   extraPeople,
   extraAmount,
   paid,
+  onlinePayment,
   widgetReady,
   loading,
   error,
@@ -33,6 +34,7 @@ export function ExtraPeoplePaymentCard({
   extraPeople: number
   extraAmount: number
   paid: boolean
+  onlinePayment: boolean
   widgetReady: boolean
   loading: boolean
   error: string | null
@@ -49,6 +51,10 @@ export function ExtraPeoplePaymentCard({
 
       {paid ? (
         <p style={paymentCardText}>Ya pagaste el suplemento de ${formatPrice(extraAmount)}. Todo listo.</p>
+      ) : !onlinePayment ? (
+        <p style={paymentCardText}>
+          Te contactaremos para el pago de ${formatPrice(extraAmount)} de las personas extra.
+        </p>
       ) : (
         <>
           <p style={paymentCardText}>

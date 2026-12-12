@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { isOnlinePaymentAvailable } from "@/lib/services/wompi"
 import { escapeHtml, getResend } from "./email"
 import { APP_URL } from "@/lib/constants/site"
 import { whatsappLink } from "@/lib/constants/whatsapp"
@@ -314,11 +315,13 @@ export function buildContent(
       paragraphs: [
         `${providerName || "El lugar"} confirmó tu reserva para "${experienceTitle}".`,
         needsExtraPayment
-          ? "Como agregaste personas extra al cupo incluido, falta completar el pago del complemento para dejar todo listo."
+          ? isOnlinePaymentAvailable()
+            ? "Como agregaste personas extra al cupo incluido, falta completar el pago del complemento para dejar todo listo."
+            : "Como agregaste personas extra al cupo incluido, te contactaremos para el pago del complemento."
           : "No tienes que hacer nada más — solo preséntate en la fecha confirmada.",
       ],
       rows,
-      cta: { label: needsExtraPayment ? "Completar pago" : "Ver detalles", url: trackingUrl },
+      cta: { label: needsExtraPayment && isOnlinePaymentAvailable() ? "Completar pago" : "Ver detalles", url: trackingUrl },
     }
   }
 
