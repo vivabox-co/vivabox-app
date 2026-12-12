@@ -54,6 +54,8 @@ export const DIETARY_OPTIONS = [
   { value: "mariscos", label: "Mariscos" },
   { value: "vegetariano", label: "Vegetariano" },
   { value: "vegano", label: "Vegano" },
+  // Réponse explicite « rien » : sans elle, une liste vide ne dirait pas si la question a été lue.
+  { value: "ninguna", label: "Ninguna" },
 ] as const
 
 // Activités pour lesquelles l'opérateur a besoin du poids et de la taille
@@ -263,7 +265,11 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
       ? raw.dietary.filter((t: unknown): t is string => typeof t === "string" && DIETARY_VALUES.includes(t))
       : []
     const note = str(raw.dietaryNote, 300)
-    out.dietary = note ? { tags, note } : { tags }
+    // Une réponse est obligatoire : au moins une case (« ninguna » comprise) ou une précision écrite.
+    if (tags.length === 0 && !note) return null
+    // « ninguna » ne se cumule avec rien d'autre : ce qui est signalé l'emporte.
+    const clean = note || tags.some((t) => t !== "ninguna") ? tags.filter((t) => t !== "ninguna") : tags
+    out.dietary = note ? { tags: clean, note } : { tags: clean }
   }
 
   return out
