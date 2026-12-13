@@ -28,6 +28,17 @@ Les variables d'environnement sont documentées dans `.env.example` (Supabase, W
 
 La CI (GitHub Actions, `.github/workflows/ci.yml`) lance typecheck, lint, tests et build sur chaque push et pull request vers `dev` et `main`.
 
+## Déploiements Vercel
+
+Vercel ne construit que `dev` (production) et les branches `preview/**` (`vercel.json`), pour tenir dans le stockage du plan gratuit. Pousser une branche de PR ne construit rien. Pour prévisualiser une PR, lancer ceci depuis sa branche (l'adresse est dans le tableau de bord Vercel), puis supprimer la branche `preview/` après relecture :
+
+```sh
+git push -f origin "$(git commit-tree 'HEAD^{tree}' -p HEAD -m preview):refs/heads/preview/ma-branche"
+git push origin --delete preview/ma-branche
+```
+
+Le commit jetable est nécessaire : un commit déjà présent sur GitHub, poussé tel quel sur `preview/`, n'a rien construit lors des essais.
+
 ## Structure
 
 - `app/` : pages et routes API (`app/api/…`)
