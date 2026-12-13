@@ -99,13 +99,13 @@ export default function FechasPage() {
       setShowOneDateWarning(true)
       return
     }
-    beginRouteTransition()
+    beginRouteTransition(undefined, true)
     router.push("/reservar/fechas/confirmar")
   }
 
   function handleContinueAnyway() {
     setShowOneDateWarning(false)
-    beginRouteTransition()
+    beginRouteTransition(undefined, true)
     router.push("/reservar/fechas/confirmar")
   }
 

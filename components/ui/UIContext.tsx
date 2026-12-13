@@ -75,7 +75,10 @@ type UIContextType = {
   // visible pendant tout le chargement, pas juste la première phase.
   pendingNavGroup: NavGroup | null
   setPendingNavGroup: (v: NavGroup | null) => void
-  beginRouteTransition: (group?: NavGroup) => void
+  beginRouteTransition: (group?: NavGroup, quiet?: boolean) => void
+  // Transition vers une étape de réservation : le loader n'apparaît que si elle
+  // traîne (voir RouteLoaderOverlay).
+  pendingQuiet: boolean
 }
 
 const UIContext = createContext<UIContextType | null>(null)
@@ -172,7 +175,10 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [pendingTransition, setPendingTransition] = useState(false)
   const [pendingNavGroup, setPendingNavGroup] = useState<NavGroup | null>(null)
 
-  function beginRouteTransition(group?: NavGroup) {
+  const [pendingQuiet, setPendingQuiet] = useState(false)
+
+  function beginRouteTransition(group?: NavGroup, quiet = false) {
+    setPendingQuiet(quiet)
     setPageReady(false)
     setPendingTransition(true)
     setPendingNavGroup(group ?? null)
@@ -295,6 +301,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
         pendingNavGroup,
         setPendingNavGroup,
         beginRouteTransition,
+        pendingQuiet,
       }}
     >
       {children}

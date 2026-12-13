@@ -47,7 +47,7 @@ export default function FavoritosPage() {
 
   function handleChoose(exp: Experience) {
     setSelectedExperience(exp)
-    beginRouteTransition()
+    beginRouteTransition(undefined, true)
     setDrawerOpen(false)
     router.push("/reservar/fechas")
   }
@@ -92,7 +92,7 @@ export default function FavoritosPage() {
       <ExperienceExploreMeta
         exp={selectedExperience}
         onChoose={() => {
-          beginRouteTransition()
+          beginRouteTransition(undefined, true)
           router.push("/reservar/fechas")
         }}
       />
@@ -103,7 +103,7 @@ export default function FavoritosPage() {
       <button
         className="cta-button vb-btn-primary"
         onClick={() => {
-          beginRouteTransition()
+          beginRouteTransition(undefined, true)
           router.push("/reservar/fechas")
         }}
       >

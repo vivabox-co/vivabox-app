@@ -105,7 +105,8 @@ export default function SeguimientoPage() {
     return () => setHideNav(false)
   }, [setHideNav])
 
-  usePageReady(!loading)
+  // Pas de loader plein écran : la page montre sa structure en attendant.
+  usePageReady(true)
 
   // Charger la réservation depuis l'API (la session vit dans le cookie
   // vb_session, envoyé automatiquement — le middleware a déjà protégé
@@ -428,7 +429,26 @@ export default function SeguimientoPage() {
 
   // États de chargement et d'erreur
   if (loading) {
-    return <div style={{ minHeight: "100vh", background: "#FAF8F5" }} />
+    return (
+      <div
+        role="status"
+        aria-label="Cargando"
+        className="animate-pulse"
+        style={{ minHeight: "100vh", background: "#FAF8F5" }}
+      >
+        <BrandRibbon />
+        <div style={{ padding: "16px" }}>
+          {[
+            { width: "70%", height: 26, marginBottom: 10 },
+            { width: "90%", height: 14, marginBottom: 22 },
+            { width: "100%", height: 120, marginBottom: 18 },
+            { width: "100%", height: 220, marginBottom: 0 },
+          ].map((block, i) => (
+            <div key={i} style={{ ...block, borderRadius: 12, background: "#ECE9E3" }} />
+          ))}
+        </div>
+      </div>
+    )
   }
 
   if (error || !booking) {

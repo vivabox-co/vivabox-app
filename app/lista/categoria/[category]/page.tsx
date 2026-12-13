@@ -123,7 +123,7 @@ export default function CategoryPage() {
       <ExperienceExploreMeta
         exp={selectedExperience}
         onChoose={() => {
-          beginRouteTransition()
+          beginRouteTransition(undefined, true)
           router.push("/reservar/fechas")
         }}
       />

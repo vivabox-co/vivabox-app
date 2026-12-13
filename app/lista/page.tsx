@@ -309,7 +309,7 @@ export default function ListaPage() {
               exp={selectedExperience}
               onChoose={() => {
                 if (!selectedExperience?.id) return
-                beginRouteTransition()
+                beginRouteTransition(undefined, true)
                 router.push("/reservar/fechas")
               }}
             />
@@ -321,7 +321,7 @@ export default function ListaPage() {
               className="cta-button vb-btn-primary"
               onClick={() => {
                 if (!selectedExperience?.id) return
-                beginRouteTransition()
+                beginRouteTransition(undefined, true)
                 router.push("/reservar/fechas")
               }}
             >
