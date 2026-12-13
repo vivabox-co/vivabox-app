@@ -147,6 +147,82 @@ function createClusterIcon(color: string) {
     })
 }
 
+const clusterIcons = Object.fromEntries(
+  Object.entries(categoryColors).map(([category, color]) => [category, createClusterIcon(color)])
+) as Record<Category, ReturnType<typeof createClusterIcon>>
+
+/* 📌 Un pin. `position` et `icon` doivent garder la même référence d'un rendu à
+   l'autre : sinon react-leaflet rappelle setLatLng/setIcon, et le groupe retire
+   puis remet chaque pin — pendant un zoom, cela laisse des bulles fantômes. */
+function ExperienceMarker({
+  exp,
+  color,
+  isFav,
+  onSelect,
+  onToggleFavorite,
+}: {
+  exp: Experience
+  color: string
+  isFav: boolean
+  onSelect: (exp: Experience) => void
+  onToggleFavorite: (id: string) => void
+}) {
+  const lat = Number(exp.lat)
+  const lng = Number(exp.lng)
+  const position = useMemo<[number, number]>(() => [lat, lng], [lat, lng])
+  const icon = useMemo(
+    () => createPinIcon(color, exp.activity_key || "", isFav, exp.title),
+    [color, exp.activity_key, isFav, exp.title]
+  )
+
+  if (isNaN(lat) || isNaN(lng)) return null
+
+  return (
+    <Marker position={position} alt={exp.title} icon={icon}>
+      {/* Réserve l'espace de la barre du haut (Filtros + légende catégories,
+          ~150px) pour que l'auto-pan de Leaflet ne fasse jamais apparaître un
+          popup masqué derrière cette barre fixe. */}
+      <Popup autoPanPaddingTopLeft={[20, 150]} autoPanPaddingBottomRight={[20, 20]}>
+        <div style={{ width: 220 }}>
+          <PopupGallery
+            exp={exp}
+            color={color}
+            isFav={isFav}
+            onSelect={onSelect}
+            onToggleFavorite={onToggleFavorite}
+          />
+
+          <div style={{ marginTop: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{exp.title}</div>
+
+            <MetaRow icon={MapPin} text={exp.city || exp.zone} />
+            <MetaRow icon={Users} text={formatLabel(exp.format)} />
+
+            <button
+              className="vb-btn-primary"
+              style={{
+                marginTop: 10,
+                width: "100%",
+                padding: "9px 10px",
+                fontSize: 14,
+                borderRadius: 10,
+                border: "none",
+                background: "#152F40",
+                color: "white",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+              onClick={() => onSelect(exp)}
+            >
+              Ver experiencia
+            </button>
+          </div>
+        </div>
+      </Popup>
+    </Marker>
+  )
+}
+
 export default function MapView({
   onSelect,
   activeCategories,
@@ -284,77 +360,18 @@ export default function MapView({
                 showCoverageOnHover={false}
                 maxClusterRadius={45}
                 spiderfyDistanceMultiplier={2}
-                iconCreateFunction={createClusterIcon(color)}
+                iconCreateFunction={clusterIcons[category]}
               >
-                {exps.map((exp) => {
-                  const isFav = favorites.includes(exp.id)
-                  const lat = Number(exp.lat)
-                  const lng = Number(exp.lng)
-                  if (isNaN(lat) || isNaN(lng)) return null
-
-                  return (
-                    <Marker
-                      key={exp.id}
-                      position={[lat, lng]}
-                      alt={exp.title}
-                      icon={createPinIcon(
-                        color,
-                        exp.activity_key || "",
-                        isFav,
-                        exp.title
-                      )}
-                    >
-                      {/* Réserve l'espace de la barre du haut (Filtros +
-                          légende catégories, ~150px) pour que l'auto-pan de
-                          Leaflet ne fasse jamais apparaître un popup masqué
-                          derrière cette barre fixe. */}
-                      <Popup autoPanPaddingTopLeft={[20, 150]} autoPanPaddingBottomRight={[20, 20]}>
-                        <div style={{ width: 220 }}>
-                          <PopupGallery
-                            exp={exp}
-                            color={color}
-                            isFav={isFav}
-                            onSelect={onSelect}
-                            onToggleFavorite={toggleFavorite}
-                          />
-
-                          <div style={{ marginTop: 10 }}>
-                            <div
-                              style={{ fontSize: 14, fontWeight: 600 }}
-                            >
-                              {exp.title}
-                            </div>
-
-                            <MetaRow icon={MapPin} text={exp.city || exp.zone} />
-                            <MetaRow
-                              icon={Users}
-                              text={formatLabel(exp.format)}
-                            />
-
-                            <button
-                              className="vb-btn-primary"
-                              style={{
-                                marginTop: 10,
-                                width: "100%",
-                                padding: "9px 10px",
-                                fontSize: 14,
-                                borderRadius: 10,
-                                border: "none",
-                                background: "#152F40",
-                                color: "white",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                              }}
-                              onClick={() => onSelect(exp)}
-                            >
-                              Ver experiencia
-                            </button>
-                          </div>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  )
-                })}
+                {exps.map((exp) => (
+                  <ExperienceMarker
+                    key={exp.id}
+                    exp={exp}
+                    color={color}
+                    isFav={favorites.includes(exp.id)}
+                    onSelect={onSelect}
+                    onToggleFavorite={toggleFavorite}
+                  />
+                ))}
               </MarkerClusterGroup>
             )
           })}
