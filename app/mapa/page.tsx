@@ -235,7 +235,7 @@ export default function MapaPage() {
             <ExperienceExploreMeta
               exp={selectedExperience}
               onChoose={() => {
-                beginRouteTransition()
+                beginRouteTransition(undefined, true)
                 router.push("/reservar/fechas")
               }}
             />
@@ -247,7 +247,7 @@ export default function MapaPage() {
               className="cta-button vb-btn-primary"
               onClick={() => {
                 if (!selectedExperience?.id) return
-                beginRouteTransition()
+                beginRouteTransition(undefined, true)
                 router.push("/reservar/fechas")
               }}
             >

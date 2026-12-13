@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import VivaboxLoader from "./VivaboxLoader"
 import { useLoaderReveal } from "./useLoaderReveal"
 import { useUI } from "./UIContext"
@@ -46,7 +46,7 @@ function isSuppressedActivationHop(prevPathname: string, pathname: string) {
 
 export default function RouteLoaderOverlay() {
   const pathname = usePathname()
-  const { pendingTransition, setPendingTransition } = useUI()
+  const { pendingTransition, setPendingTransition, pendingQuiet } = useUI()
   const prevPathnameRef = useRef<string | null>(null)
   // Mirrors pendingTransition so the pathname-change effect below always
   // reads the latest value without needing it in its dependency array (which
@@ -72,6 +72,12 @@ export default function RouteLoaderOverlay() {
   }, [pathname])
 
   if (isInternalActivationHop) return null
+
+  // Entre les étapes de réservation, pas de tour imposé : le loader ne sert que
+  // si l'attente se voit. Sans `key`, il reste affiché d'une page à l'autre au
+  // lieu de repartir de zéro.
+  const quiet = pathname.startsWith("/reservar") || (pendingTransition && pendingQuiet)
+  if (quiet) return <SlowOnlyOverlay />
 
   // Remounted on every route change so its internal reveal check restarts
   // fresh for the new page.
@@ -103,8 +109,63 @@ function Overlay() {
   // transitions garanties same-group (mapa/lista/favoritos entre elles,
   // seguimiento/experiencia/ayuda entre elles) : dans ce cas la nav reste
   // visible (mais figée, voir BottomNav) au lieu d'être recouverte.
-  const keepNavVisible = pendingNavGroup !== null
+  return <LoaderScreen keepNavVisible={pendingNavGroup !== null} />
+}
 
+const SHOW_AFTER_MS = 300
+// Une fois affiché, il reste un court instant pour ne pas clignoter.
+const MIN_VISIBLE_MS = 500
+const GIVE_UP_MS = 5000
+
+function SlowOnlyOverlay() {
+  const { pageReady, pendingTransition, pendingNavGroup, setPendingNavGroup } = useUI()
+  const busy = !pageReady || pendingTransition
+  const [visible, setVisible] = useState(false)
+  const [gaveUp, setGaveUp] = useState(false)
+  const shownAt = useRef(0)
+
+  if (!busy && gaveUp) setGaveUp(false)
+
+  useEffect(() => {
+    if (busy && !visible && !gaveUp) {
+      const t = setTimeout(() => {
+        shownAt.current = Date.now()
+        setVisible(true)
+      }, SHOW_AFTER_MS)
+      return () => clearTimeout(t)
+    }
+    if (!busy && visible) {
+      const left = MIN_VISIBLE_MS - (Date.now() - shownAt.current)
+      const t = setTimeout(() => setVisible(false), Math.max(0, left))
+      return () => clearTimeout(t)
+    }
+  }, [busy, visible, gaveUp])
+
+  // Ne jamais rester bloqué si la page ne se signale pas prête.
+  useEffect(() => {
+    if (!busy || gaveUp) return
+    const t = setTimeout(() => {
+      setGaveUp(true)
+      setVisible(false)
+    }, GIVE_UP_MS)
+    return () => clearTimeout(t)
+  }, [busy, gaveUp])
+
+  useEffect(() => {
+    if (!busy && !visible && pendingNavGroup) setPendingNavGroup(null)
+  }, [busy, visible, pendingNavGroup, setPendingNavGroup])
+
+  if (visible) return <LoaderScreen keepNavVisible={pendingNavGroup !== null} />
+
+  // Pendant le court délai, l'ancienne page reste visible mais ne répond plus,
+  // pour éviter un double toucher.
+  if (pendingTransition && !gaveUp) {
+    return <div style={{ position: "fixed", inset: 0, zIndex: 9999 }} />
+  }
+  return null
+}
+
+function LoaderScreen({ keepNavVisible }: { keepNavVisible: boolean }) {
   return (
     <div
       style={{

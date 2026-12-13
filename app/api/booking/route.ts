@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
@@ -181,14 +181,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
 
-    // Best-effort, attendu pour la même raison que dans /api/activate_code
-    // (fonction serverless) : ne fait jamais échouer la création, déjà
-    // actée en base à ce stade.
-    if (guardianLink) {
-      await sendGuardianBookingRequestEmail(supabase, booking.id, guardianLink.token, guardianLink.tokenHash.slice(0, 12))
-    } else {
-      await sendBeneficiaryBookingEmail(supabase, booking.id, "booking_received")
-    }
+    // Best-effort, envoyé après la réponse pour ne pas faire attendre la
+    // personne : `after` garde la fonction serverless active jusqu'à la fin.
+    // La création est déjà actée en base à ce stade.
+    after(async () => {
+      if (guardianLink) {
+        await sendGuardianBookingRequestEmail(supabase, booking.id, guardianLink.token, guardianLink.tokenHash.slice(0, 12))
+      } else {
+        await sendBeneficiaryBookingEmail(supabase, booking.id, "booking_received")
+      }
+    })
 
     return NextResponse.json({ success: true, bookingId: booking.id });
 

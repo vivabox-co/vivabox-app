@@ -70,7 +70,7 @@ type Item = {
   href?: string;
   label: string;
   Icon: React.ComponentType<{ size?: number; strokeWidth?: number; active?: boolean }>;
-  action?: (router: AppRouterInstance, beginRouteTransition: (group?: NavGroup) => void) => void;
+  action?: (router: AppRouterInstance, beginRouteTransition: (group?: NavGroup, quiet?: boolean) => void) => void;
 };
 
 /* 🔹 NAV EXPLORATION */
@@ -88,7 +88,7 @@ const bookingItems: Item[] = [
     action: async (router, beginRouteTransition) => {
       const bookingId = await getCurrentBookingId();
       if (!bookingId) return;
-      beginRouteTransition("booking");
+      beginRouteTransition("booking", true);
       router.push(`/reservar/seguimiento/${bookingId}`);
     },
   },

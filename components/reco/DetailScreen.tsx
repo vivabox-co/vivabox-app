@@ -124,7 +124,7 @@ export default function DetailScreen({ experience, onBack }: Props) {
           className="vb-btn-primary"
           onClick={() => {
             setSelectedExperience(experience)
-            beginRouteTransition()
+            beginRouteTransition(undefined, true)
             router.push('/reservar/fechas')
           }}
           style={cta}

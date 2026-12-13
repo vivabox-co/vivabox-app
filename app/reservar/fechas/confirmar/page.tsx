@@ -103,7 +103,8 @@ export default function ConfirmarReservaPage() {
       .finally(() => setLoadingName(false))
   }, [])
 
-  usePageReady(!loadingName)
+  // Le formulaire s'affiche tout de suite ; seul le nom arrive ensuite.
+  usePageReady(true)
 
   // L'expérience choisie est gardée dans le navigateur : la carte des menus est
   // relue dans le catalogue, sinon un menu ajouté ou changé depuis bloque l'envoi.
