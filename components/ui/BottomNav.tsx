@@ -159,7 +159,9 @@ export default function BottomNav() {
             <div
               key={index}
               onClick={() => {
-                if (!frozen) item.action!(router, beginRouteTransition);
+                // Déjà sur la page : le pathname ne changerait pas et la
+                // transition ne se terminerait jamais.
+                if (!active && !frozen) item.action!(router, beginRouteTransition);
               }}
               className={`bottom-nav-item ${active ? "active" : ""}`}
             >
