@@ -8,6 +8,7 @@ import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import type { Experience } from "@/lib/data/types"
 import type { GuestDetails } from "@/lib/constants/bookingFields"
 import { MENU_EDITABLE_STATUSES } from "@/lib/constants/menus"
+import { lateMenus } from "@/lib/utils/lateMenus"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
 import { buildPlace } from "@/lib/utils/arrivalInfo"
@@ -101,6 +102,7 @@ export async function GET(
       category: "",
       providerName: "",
     }
+    let hasMenus = false
 
     try {
       const experiencesUrl = new URL("/api/experiencias", req.url)
@@ -109,6 +111,7 @@ export async function GET(
       const experiences: Experience[] = experiencesData?.data ?? []
       const match = experiences.find((e) => e.id === booking.experience_code)
       if (match) {
+        hasMenus = !!match.menus?.length
         experienceSnapshot = {
           id: match.id,
           title: match.title,
@@ -282,6 +285,7 @@ export async function GET(
         // Seuls les menus sortent de guest_details : jamais les documents ni la santé.
         menus: (booking.guest_details as GuestDetails | null)?.menus ?? null,
         menusEditable: MENU_EDITABLE_STATUSES.includes(booking.status),
+        menusLate: lateMenus(booking, hasMenus),
         extraPeople: booking.extra_people ?? 0,
         extraUnitPrice: booking.extra_people_unit_price ?? null,
         extraAmount: booking.extra_people_amount ?? null,

@@ -13,6 +13,7 @@ import { formatLabel } from "@/lib/map/formatLabels"
 import { usePageReady } from "@/components/ui/UIContext"
 import PhotoGallery from "@/components/ui/PhotoGallery"
 import MenuRecap from "@/components/menus/MenuRecap"
+import LateMenuChoice from "@/components/menus/LateMenuChoice"
 import { Booking } from "@/lib/data/types/booking"
 import { Experience } from "@/lib/data/types"
 
@@ -92,6 +93,15 @@ export default function ExperienciaPage() {
 
   usePageReady(!loading)
 
+  function reloadBooking() {
+    if (!booking) return
+    fetch(`/api/booking/${booking.id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data) setBooking(data.data)
+      })
+  }
+
   /* Sécurité */
   if (loading || !booking) {
     return (
@@ -157,13 +167,16 @@ export default function ExperienciaPage() {
           choices={booking.menus}
           menus={experience?.menus}
           editable={booking.menusEditable}
-          onSaved={() => {
-            fetch(`/api/booking/${booking.id}`)
-              .then((res) => res.json())
-              .then((data) => {
-                if (data.success && data.data) setBooking(data.data)
-              })
-          }}
+          onSaved={reloadBooking}
+        />
+      )}
+
+      {booking.menusLate && !!experience?.menus?.length && (
+        <LateMenuChoice
+          bookingId={booking.id}
+          late={booking.menusLate}
+          menus={experience.menus}
+          onSaved={reloadBooking}
         />
       )}
 
