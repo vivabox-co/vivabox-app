@@ -19,6 +19,14 @@ export function formatDuration(duration?: string): string | undefined {
   return value
 }
 
+/** Durée brute du sheet ("H:MM" ou minutes) → minutes. */
+export function parseDurationMinutes(duration?: string): number | undefined {
+  const value = duration?.trim() ?? ""
+  const hm = value.match(/^(\d+):(\d{2})$/)
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2])
+  return /^\d+$/.test(value) ? Number(value) : undefined
+}
+
 function formatMinutes(totalMinutes: number): string {
   if (totalMinutes >= 1440 && totalMinutes % 1440 === 0) {
     const nights = totalMinutes / 1440

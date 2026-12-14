@@ -10,7 +10,8 @@ import BrandDots from "@/components/ui/BrandDots"
 import { formatPrice } from "@/lib/utils/formatPrice"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { clampExtraPeople, getBaseCapacity, getExtraPersonPrice, getMaxExtraPeople } from "@/lib/constants/pricing"
-import { MAX_DATES, ALL_HOURS, formatDateChip } from "./_components/shared"
+import { MAX_DATES, formatDateChip } from "./_components/shared"
+import { getClosedWeekdays, getSchedule, getTimeSlots } from "@/lib/constants/openingHours"
 import { OneDateWarningModal } from "./_components/OneDateWarningModal"
 import { FechasCard } from "./_components/FechasCard"
 import { pageWrap, emptyStateWrap, emptyStateText, emptyStateBtn, heroWrapper, heroGradient, heroTitle, pageTitle, intro, introStrong, section, sectionTitle, sectionTitleIcon, sectionDescription, hourDateRow, hourDateLabel, hourFieldWrap, hourFieldWrapOpen, hourTrigger, hourMenuOverlay, hourMenuAnchor, hourMenu, hourMenuItem, hourMenuItemActive, hourMenuFade, personasMainRow, personasCount, personasIncluded, extraRow, extraBtn, extraCount, personasNote, extraPriceNote, cta } from "./_components/styles"
@@ -75,6 +76,7 @@ export default function FechasPage() {
   }
   const exp = selectedExperience
   const categoryColor = categoryColors[exp.category] || "#111"
+  const isStay = getSchedule(exp).kind === "arrival"
 
   const isFormComplete = selectedDates.length > 0
   const datesMaxed = selectedDates.length >= MAX_DATES
@@ -143,6 +145,7 @@ export default function FechasPage() {
           datesMaxed={datesMaxed}
           openCalendar={openCalendar}
           setOpenCalendar={setOpenCalendar}
+          closedWeekdays={getClosedWeekdays(exp)}
         />
 
         {/* ---------- HORA PREFERIDA (por fecha, opcional) ---------- */}
@@ -150,7 +153,7 @@ export default function FechasPage() {
           <section style={section}>
             <h2 style={sectionTitle}>
               <Clock size={17} style={sectionTitleIcon} />
-              Hora preferida
+              {isStay ? "Hora de llegada" : "Hora preferida"}
             </h2>
             <p style={sectionDescription}>
               Opcional: dinos a qué hora te viene mejor cada fecha. Confirmamos disponibilidad con el lugar.
@@ -183,7 +186,7 @@ export default function FechasPage() {
                         >
                           Sin preferencia
                         </div>
-                        {ALL_HOURS.map((h) => (
+                        {getTimeSlots(exp, d).map((h) => (
                           <div
                             key={h}
                             style={{ ...hourMenuItem, ...(hours[d] === h ? hourMenuItemActive : {}) }}
