@@ -86,7 +86,7 @@ export default function MenuRecap({
           {(editable ? !!menus?.length : true) && <p style={note}>
             {editable
               ? "Puedes cambiarlos hasta que el lugar confirme tu fecha."
-              : "El lugar ya tiene tu elección. Si necesitas cambiar algo, lo revisamos contigo."}
+              : "Tu elección está registrada. Si necesitas cambiar algo, lo revisamos contigo."}
           </p>}
           {editable && menus?.length ? (
             <button
