@@ -67,7 +67,8 @@ beforeEach(() => {
 describe("POST /api/booking/[bookingId]/reschedule", () => {
   it("escribe la hora exacta como en la primera solicitud", async () => {
     await send({ date: "2027-01-02", hour: "15:30" })
-    expect(state.update?.message).toBe("Horario: Sáb 2 ene.: 15:30 · Personas: 2")
+    // Le point après le mois dépend de la version ICU de Node.
+    expect(state.update?.message).toMatch(/^Horario: Sáb 2 ene\.?: 15:30 · Personas: 2$/)
     expect(state.history).toMatchObject({ previous_time_label: "11:00 a. m.", new_time_label: "3:30 p. m." })
   })
 
