@@ -167,9 +167,9 @@ export default function FechasPage() {
                   <button
                     type="button"
                     onClick={() => setOpenHourMenu(openHourMenu === d ? null : d)}
-                    style={{ ...hourTrigger, border: `1.5px solid ${categoryColor}`, background: `${categoryColor}14` }}
+                    style={{ ...hourTrigger, border: `1.5px solid ${categoryColor}` }}
                   >
-                    <Clock size={16} color={categoryColor} />
+                    <Clock size={16} />
                     {hours[d] || "Elegir hora"}
                     <ChevronDown size={14} />
                   </button>
