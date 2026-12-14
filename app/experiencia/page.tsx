@@ -150,8 +150,21 @@ export default function ExperienciaPage() {
         {experience?.format && <InfoRow icon={Users} value={formatLabel(experience.format)} />}
       </div>
 
-      {!!booking.menus?.length && (
-        <MenuRecap bookingId={booking.id} choices={booking.menus} editable={!isConfirmed} />
+      {/* MENUS — visibles et modifiables ici seulement (pas sur le suivi) */}
+      {!!booking.menus?.length && booking.status !== "rejected" && (
+        <MenuRecap
+          bookingId={booking.id}
+          choices={booking.menus}
+          menus={experience?.menus}
+          editable={booking.menusEditable}
+          onSaved={() => {
+            fetch(`/api/booking/${booking.id}`)
+              .then((res) => res.json())
+              .then((data) => {
+                if (data.success && data.data) setBooking(data.data)
+              })
+          }}
+        />
       )}
 
       {/* PREPARACIÓN — solo campos realmente disponibles en la experiencia */}
