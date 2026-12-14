@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
 
     const { data: activationCode, error: codeError } = await supabase
       .from("activation_codes")
-      .select("status, guardian_required, guardian_email")
+      .select("status, guardian_required, guardian_email, marketing_consent")
       .eq("id", session.activation_code_id)
       .maybeSingle()
 
@@ -185,6 +185,16 @@ export async function POST(req: NextRequest) {
     // personne : `after` garde la fonction serverless active jusqu'à la fin.
     // La création est déjà actée en base à ce stade.
     after(async () => {
+      // Le numéro ne sert aux nouveautés que si la personne l'a accepté à
+      // l'activation ; sinon il reste dans le message de la réservation.
+      if (whatsapp && activationCode.marketing_consent === true) {
+        const { error: phoneError } = await supabase
+          .from("activation_codes")
+          .update({ beneficiary_phone: whatsapp })
+          .eq("id", session.activation_code_id)
+        if (phoneError) reportServerError(req, "BOOKING MARKETING PHONE ERROR", phoneError)
+      }
+
       if (guardianLink) {
         await sendGuardianBookingRequestEmail(supabase, booking.id, guardianLink.token, guardianLink.tokenHash.slice(0, 12))
       } else {

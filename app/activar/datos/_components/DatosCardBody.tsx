@@ -39,6 +39,9 @@ export type DatosCardBodyProps = {
   onApellidoChange: (value: string) => void
   onEmailChange: (value: string) => void
   onAceptaTerminosChange: (value: boolean) => void
+  // Accord publicitaire, facultatif (absent des aperçus statiques).
+  aceptaNovedades?: boolean
+  onAceptaNovedadesChange?: (value: boolean) => void
   onSubmit: (e: React.FormEvent) => void
 }
 
@@ -63,6 +66,8 @@ export function DatosCardBody({
   onApellidoChange,
   onEmailChange,
   onAceptaTerminosChange,
+  aceptaNovedades = false,
+  onAceptaNovedadesChange = NOOP_CHANGE,
   onSubmit,
 }: DatosCardBodyProps) {
   // Le CTA doit rester visuellement "mort" (fond gris clair, texte gris) tant
@@ -158,7 +163,7 @@ export function DatosCardBody({
         {/* CONSENTIMIENTO — requis pour activer le CTA (voir formComplete).
             Liens ouverts dans un nouvel onglet pour ne pas perdre le
             formulaire en cours de saisie. */}
-        <label style={consentLabel}>
+        <label style={{ ...consentLabel, marginBottom: isMinor ? 16 : 10 }}>
           <input
             type="checkbox"
             checked={aceptaTerminos}
@@ -180,6 +185,22 @@ export function DatosCardBody({
             {isMinor ? " en su nombre" : ""}
           </span>
         </label>
+
+        {/* Case séparée et non cochée : l'accord publicitaire doit être donné
+            exprès, jamais avec les conditions. Jamais proposé pour un mineur.
+            Le numéro est celui donné à la réservation (voir /api/booking). */}
+        {!isMinor && (
+          <label style={consentLabel}>
+            <input
+              type="checkbox"
+              checked={aceptaNovedades}
+              onChange={(e) => onAceptaNovedadesChange(e.target.checked)}
+              disabled={disabled}
+              style={consentCheckbox}
+            />
+            <span>Quiero recibir novedades y beneficios de Vivabox por WhatsApp (opcional)</span>
+          </label>
+        )}
 
         {error && <p style={errorText}>{error}</p>}
 
