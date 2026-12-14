@@ -113,6 +113,9 @@ export async function POST(req: Request) {
       return rejected("INVALID")
     }
 
+    // Accord publicitaire facultatif, jamais pour un mineur.
+    const aceptaNovedades = !isMinor && body.aceptaNovedades === true
+
     // Une seule mise à jour conditionnelle, atomique : impossible d'activer
     // deux fois le même code même sous requêtes concurrentes.
     const { data: activated, error: updateError } = await supabase
@@ -125,6 +128,8 @@ export async function POST(req: Request) {
         consent_terms_version: LEGAL_VERSION,
         consent_accepted_at: new Date().toISOString(),
         consent_accepted_ip: ip,
+        marketing_consent: aceptaNovedades,
+        marketing_consent_at: aceptaNovedades ? new Date().toISOString() : null,
         birth_date: birthDate,
         guardian_required: isMinor,
         guardian_name: isMinor ? guardianName : null,

@@ -30,6 +30,7 @@ export default function DatosPage() {
   const [guardianNombre, setGuardianNombre] = useState("")
   const [guardianEmail, setGuardianEmail] = useState("")
   const [aceptaTerminos, setAceptaTerminos] = useState(false)
+  const [aceptaNovedades, setAceptaNovedades] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -120,6 +121,7 @@ export default function DatosPage() {
           nombre: nombreCompleto,
           email,
           aceptaTerminos,
+          aceptaNovedades: aceptaNovedades && !minor,
           ...(birthIso ? { fechaNacimiento: birthIso } : {}),
           // Seulement si la date indique un mineur : sinon aucun champ adulte
           // n'est envoyé (ni même visible).
@@ -257,6 +259,8 @@ console.log("activateData.error:", activateData?.error)
               onApellidoChange={setApellido}
               onEmailChange={setEmail}
               onAceptaTerminosChange={setAceptaTerminos}
+              aceptaNovedades={aceptaNovedades}
+              onAceptaNovedadesChange={setAceptaNovedades}
               onSubmit={handleSubmit}
             />
           </div>
