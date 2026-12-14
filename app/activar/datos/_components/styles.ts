@@ -239,3 +239,44 @@ export const btnDisabled: React.CSSProperties = {
   cursor: "default",
   boxShadow: "none",
 }
+
+// Feuille de confirmation en bas d'écran (OwnerConfirmSheet).
+export const sheetOverlay: React.CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 2000,
+  display: "flex",
+  alignItems: "flex-end",
+  justifyContent: "center",
+  background: "rgba(0,0,0,0.45)",
+}
+
+export const sheetPanel: React.CSSProperties = {
+  width: "100%",
+  maxWidth: 420,
+  background: "#fff",
+  borderRadius: "26px 26px 0 0",
+  padding: "24px 24px calc(24px + env(safe-area-inset-bottom))",
+  textAlign: "center",
+}
+
+export const sheetTitle: React.CSSProperties = {
+  fontSize: 20,
+  fontWeight: 650,
+  margin: "0 0 6px",
+}
+
+export const sheetText: React.CSSProperties = {
+  fontSize: 14,
+  color: "#666",
+  lineHeight: 1.45,
+  margin: "0 0 18px",
+}
+
+export const btnOutline: React.CSSProperties = {
+  ...btnBase,
+  marginTop: 10,
+  background: "#fff",
+  color: "#152F40",
+  border: "1px solid #152F40",
+}
