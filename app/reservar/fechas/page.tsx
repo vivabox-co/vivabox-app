@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react"
 import { useUI, usePageReady } from "@/components/ui/UIContext"
 import { useRouter } from "next/navigation"
-import { Clock, Users, Check, ArrowRight, ChevronDown } from "lucide-react"
+import { Clock, Users, Check, ArrowRight } from "lucide-react"
 import PhotoGallery from "@/components/ui/PhotoGallery"
 import BrandRibbon from "@/components/ui/BrandRibbon"
 import BrandDots from "@/components/ui/BrandDots"
+import HourSelect from "@/components/ui/HourSelect"
 import { formatPrice } from "@/lib/utils/formatPrice"
 import { categoryColors } from "@/lib/map/categoryColors"
 import { clampExtraPeople, getBaseCapacity, getExtraPersonPrice, getMaxExtraPeople } from "@/lib/constants/pricing"
@@ -14,7 +15,7 @@ import { MAX_DATES, formatDateChip } from "./_components/shared"
 import { getClosedWeekdays, getSchedule, getTimeSlots } from "@/lib/constants/openingHours"
 import { OneDateWarningModal } from "./_components/OneDateWarningModal"
 import { FechasCard } from "./_components/FechasCard"
-import { pageWrap, emptyStateWrap, emptyStateText, emptyStateBtn, heroWrapper, heroGradient, heroTitle, pageTitle, intro, introStrong, section, sectionTitle, sectionTitleIcon, sectionDescription, hourDateRow, hourDateLabel, hourFieldWrap, hourFieldWrapOpen, hourTrigger, hourMenuOverlay, hourMenuAnchor, hourMenu, hourMenuItem, hourMenuItemActive, hourMenuFade, personasMainRow, personasCount, personasIncluded, extraRow, extraBtn, extraCount, personasNote, extraPriceNote, cta } from "./_components/styles"
+import { pageWrap, emptyStateWrap, emptyStateText, emptyStateBtn, heroWrapper, heroGradient, heroTitle, pageTitle, intro, introStrong, section, sectionTitle, sectionTitleIcon, sectionDescription, hourDateRow, hourDateLabel, personasMainRow, personasCount, personasIncluded, extraRow, extraBtn, extraCount, personasNote, extraPriceNote, cta } from "./_components/styles"
 
 export default function FechasPage() {
   const {
@@ -159,47 +160,17 @@ export default function FechasPage() {
               Opcional: dinos a qué hora te viene mejor cada fecha. Confirmamos disponibilidad con el lugar.
             </p>
 
-            {openHourMenu && (
-              <div style={hourMenuOverlay} onClick={() => setOpenHourMenu(null)} />
-            )}
-
             {selectedDates.map((d) => (
               <div key={d} style={hourDateRow}>
                 <span style={hourDateLabel}>{formatDateChip(d)}</span>
-                <div style={{ ...hourFieldWrap, ...(openHourMenu === d ? hourFieldWrapOpen : {}) }}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenHourMenu(openHourMenu === d ? null : d)}
-                    style={{ ...hourTrigger, border: `1.5px solid ${categoryColor}` }}
-                  >
-                    <Clock size={16} />
-                    {hours[d] || "Elegir hora"}
-                    <ChevronDown size={14} />
-                  </button>
-
-                  {openHourMenu === d && (
-                    <div style={hourMenuAnchor}>
-                      <div className="vb-hide-scrollbar" style={hourMenu}>
-                        <div
-                          style={{ ...hourMenuItem, ...(!hours[d] ? hourMenuItemActive : {}) }}
-                          onClick={() => { setHours({ ...hours, [d]: "" }); setOpenHourMenu(null) }}
-                        >
-                          Sin preferencia
-                        </div>
-                        {getTimeSlots(exp, d).map((h) => (
-                          <div
-                            key={h}
-                            style={{ ...hourMenuItem, ...(hours[d] === h ? hourMenuItemActive : {}) }}
-                            onClick={() => { setHours({ ...hours, [d]: h }); setOpenHourMenu(null) }}
-                          >
-                            {h}
-                          </div>
-                        ))}
-                      </div>
-                      <div style={hourMenuFade} />
-                    </div>
-                  )}
-                </div>
+                <HourSelect
+                  value={hours[d] || ""}
+                  options={getTimeSlots(exp, d)}
+                  color={categoryColor}
+                  open={openHourMenu === d}
+                  onOpenChange={(open) => setOpenHourMenu(open ? d : null)}
+                  onChange={(h) => setHours({ ...hours, [d]: h })}
+                />
               </div>
             ))}
           </section>
