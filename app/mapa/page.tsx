@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { SlidersHorizontal } from "lucide-react"
 
 import {
   Experience,
@@ -169,20 +170,24 @@ export default function MapaPage() {
           {/* Filtros */}
           <button
             onClick={() => setFiltersOpen(true)}
+            aria-label="Filtros"
             style={{
-              padding: "10px 16px",
-              borderRadius: 22,
+              width: 38,
+              height: 38,
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 0,
+              borderRadius: "50%",
               border: "none",
               background: "#152F40",
               color: "#fff",
-              fontSize: 14,
-              fontWeight: 600,
-              whiteSpace: "nowrap",
               boxShadow: "0 6px 18px rgba(0,0,0,0.25)",
               cursor: "pointer",
             }}
           >
-            Filtros
+            <SlidersHorizontal size={18} aria-hidden="true" />
           </button>
 
           {/* Catégories */}
