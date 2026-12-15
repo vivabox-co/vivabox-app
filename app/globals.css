@@ -174,7 +174,15 @@
   animation: vb-logo-color-blink 0.7s ease-in-out 4;
 }
 
+.vb-logo-fade {
+  transition: opacity 0.8s ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .vb-logo-fade {
+    transition: none;
+  }
+
   .vb-logo-color-blink rect {
     animation: none;
   }
@@ -450,6 +458,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .mapa-topbar {
     gap: 8px;
     padding: 8px 8px;
+  }
+}
+
+/* Écrans de 360 px : sans ce resserrement, le logo sort du badge blanc */
+@media (max-width: 374px) {
+  .mapa-topbar {
+    gap: 6px;
   }
 }
 
