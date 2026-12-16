@@ -39,6 +39,12 @@ export const logo: React.CSSProperties = {
   transition: `opacity ${CARD_TRANSITION_MS}ms ease, max-height ${CARD_TRANSITION_MS}ms cubic-bezier(0.16, 1, 0.3, 1), margin-bottom ${CARD_TRANSITION_MS}ms ease`,
 }
 
+// Même emplacement et même sortie en fondu, pour la rangée « partenaire × Vivabox ».
+export const logoRowWrap: React.CSSProperties = {
+  ...logo,
+  width: "auto",
+}
+
 // Voir commentaire au-dessus de la balise <img> : fondu + réduction de
 // l'espace occupé, synchronisés avec la durée du slide de carte, pour que
 // le logo ait totalement disparu (visuellement et en place) avant la

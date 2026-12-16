@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { useUI } from "@/components/ui/UIContext"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
@@ -11,15 +11,23 @@ import { BirthParts, EMAIL_RE, CARD_TRANSITION_MS, CODE_PREFILL_KEY, NAME_PREFIL
 import { formatCode } from "./_components/CodigoInput"
 import { mapError } from "./_components/formHelpers"
 import { DatosCardBody } from "./_components/DatosCardBody"
-import { container, bgImage, bgOverlay, logo, logoLeaving, centerWrap } from "./_components/styles"
+import { container, bgImage, bgOverlay, logo, logoRowWrap, logoLeaving, centerWrap } from "./_components/styles"
+import PartnerLogoRow from "@/components/activar/PartnerLogoRow"
+import { getFlowPartner } from "@/lib/utils/partner"
 import { reportError } from "@/lib/utils/reportError"
 
 // Réponse JSON des routes d'activation/vérification (forme souple : on lit success/error/data.token).
+const noSubscription = () => () => {}
+const serverPartner = () => undefined
+
 type ApiResult = { success?: boolean; error?: string; data?: { token?: string; codigo?: string } } | null
 
 export default function DatosPage() {
   const router = useRouter()
   const { setHideNav } = useUI()
+  // undefined = rendu serveur, on ne sait pas encore : logo masqué, pour ne
+  // pas montrer le cadeau seul avant la rangée du partenaire.
+  const partner = useSyncExternalStore(noSubscription, getFlowPartner, serverPartner)
 
   const [nombre, setNombre] = useState("")
   const [apellido, setApellido] = useState("")
@@ -215,12 +223,22 @@ console.log("activateData.error:", activateData?.error)
             (opacité + espace) au moment où la navigation vers cette page suivante
             se produit. Sans ça, il reste affiché jusqu'au bout puis disparaît d'un
             coup au changement de page, ce qui fait "sauter" la carte vers le haut. */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- SVG : next/image n'optimise pas les SVG */}
-        <img
-          src="/logo/LogoVivaboxSVG.svg"
-          alt="Vivabox"
-          style={{ ...logo, ...(leaving ? logoLeaving : {}) }}
-        />
+        {partner ? (
+          <div style={{ ...logoRowWrap, ...(leaving ? logoLeaving : {}) }}>
+            <PartnerLogoRow partner={partner} />
+          </div>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- SVG : next/image n'optimise pas les SVG
+          <img
+            src="/logo/LogoVivaboxSVG.svg"
+            alt="Vivabox"
+            style={{
+              ...logo,
+              visibility: partner === undefined ? "hidden" : undefined,
+              ...(leaving ? logoLeaving : {}),
+            }}
+          />
+        )}
 
         <div
           style={{

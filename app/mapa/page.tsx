@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { SlidersHorizontal } from "lucide-react"
 
 import {
   Experience,
@@ -27,6 +26,7 @@ import RecoOverlay from "@/components/reco/RecoOverlay"
 import NovedadesOverlay from "@/components/novedades/NovedadesOverlay"
 import CategoryLegend from "../../components/map/CategoryLegend"
 import LogoQuizButton from "@/components/ui/LogoQuizButton"
+import FiltersButton from "@/components/ui/FiltersButton"
 import InstallAppCard from "@/components/ui/InstallAppCard"
 
 const MapView = dynamic(() => import("@/components/map/MapView"), {
@@ -168,27 +168,7 @@ export default function MapaPage() {
           }}
         >
           {/* Filtros */}
-          <button
-            onClick={() => setFiltersOpen(true)}
-            aria-label="Filtros"
-            style={{
-              width: 38,
-              height: 38,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: 0,
-              borderRadius: "50%",
-              border: "none",
-              background: "#152F40",
-              color: "#fff",
-              boxShadow: "0 6px 18px rgba(0,0,0,0.25)",
-              cursor: "pointer",
-            }}
-          >
-            <SlidersHorizontal size={18} aria-hidden="true" />
-          </button>
+          <FiltersButton onClick={() => setFiltersOpen(true)} />
 
           {/* Catégories */}
           <div
