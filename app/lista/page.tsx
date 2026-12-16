@@ -24,6 +24,7 @@ import { formatDuration } from "@/lib/format/duration"
 import RecoOverlay from "@/components/reco/RecoOverlay"
 import { NOVEDADES_IDS_KEY } from "@/components/novedades/NovedadesOverlay"
 import LogoQuizButton from "@/components/ui/LogoQuizButton"
+import FiltersButton from "@/components/ui/FiltersButton"
 
 /* ================= CONSTANTES UI ================= */
 
@@ -174,19 +175,7 @@ export default function ListaPage() {
             gap: 7,
           }}
         >
-          <button
-            onClick={() => setFiltersOpen(true)}
-            style={{
-              padding: "10px 12px",
-              borderRadius: 20,
-              border: "none",
-              background: "#152F40",
-              color: "#fff",
-              fontWeight: 600,
-            }}
-          >
-            Filtros
-          </button>
+          <FiltersButton onClick={() => setFiltersOpen(true)} />
 
           <div
             style={{

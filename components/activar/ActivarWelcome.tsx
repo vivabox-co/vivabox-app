@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import Image from "next/image"
 import { useUI } from "@/components/ui/UIContext"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { useNextCardMinHeight } from "@/components/ui/useNextCardMinHeight"
 import { DatosCardBody } from "@/app/activar/datos/_components/DatosCardBody"
 import type { Partner } from "@/lib/constants/partners"
-import { rememberPartner } from "@/lib/utils/partner"
+import { clearPartnerFlow, rememberPartner } from "@/lib/utils/partner"
+import PartnerLogoRow from "@/components/activar/PartnerLogoRow"
 
 const CARD_TRANSITION_MS = 500
 
@@ -45,6 +45,7 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
       rememberPartner(partner.slug)
       return
     }
+    clearPartnerFlow()
     const raw = new URLSearchParams(window.location.search).get("code")
     if (raw === null) return
     const alnum = raw.toUpperCase().replace(/[^A-Z0-9]/g, "")
@@ -80,30 +81,7 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
       {/* CONTENT */}
       <div style={centerWrap}>
         {partner ? (
-          <div style={logoRow}>
-            <Image
-              src={partner.logo}
-              alt={partner.name}
-              width={partner.logoWidth}
-              height={partner.logoHeight}
-              style={{
-                ...partnerLogo,
-                height: partner.row?.logoHeight ?? partnerLogo.height,
-                mixBlendMode: partner.whiteBackground ? "multiply" : undefined,
-              }}
-            />
-            <span style={logoCross} aria-hidden="true">×</span>
-            {/* eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG */}
-            <img
-              src="/logo/LogoVivaboxSVG.svg"
-              alt="Vivabox"
-              style={{
-                ...partnerRowLogo,
-                height: partner.row?.vivaboxHeight ?? partnerRowLogo.height,
-                marginLeft: partner.row?.vivaboxShift,
-              }}
-            />
-          </div>
+          <PartnerLogoRow partner={partner} />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- SVG/icône : next/image n'optimise pas les SVG
           <img
@@ -268,32 +246,6 @@ const cardSoft: React.CSSProperties = {
   borderRadius: 26,
   boxShadow: "0 30px 80px rgba(0,0,0,0.12)",
   textAlign: "center",
-}
-
-const logoRow: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: 18,
-}
-
-const partnerLogo: React.CSSProperties = {
-  height: 64,
-  width: "auto",
-  display: "block",
-}
-
-const partnerRowLogo: React.CSSProperties = {
-  height: 64,
-  width: "auto",
-  display: "block",
-}
-
-const logoCross: React.CSSProperties = {
-  fontSize: 28,
-  fontWeight: 300,
-  lineHeight: 1,
-  color: "#152F40",
 }
 
 const headline: React.CSSProperties = {

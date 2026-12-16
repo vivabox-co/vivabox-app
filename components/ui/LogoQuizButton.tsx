@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import VivaboxLogo from "@/components/ui/VivaboxLogo"
 import { getRememberedPartner } from "@/lib/utils/partner"
 
@@ -20,23 +20,34 @@ type Props = {
  * page (carte Leaflet, bottom sheet ouverte...) re-render toutes les 15s en
  * même temps, ce qui se traduisait par un flash visible sur la card ouverte.
  *
- * Bénéficiaire d'une entreprise partenaire : son logo alterne en fondu avec
- * celui de Vivabox, à la même place et dans la même taille.
+ * Bénéficiaire d'une entreprise partenaire : son logo s'affiche en premier à
+ * chaque arrivée sur la page, puis alterne en fondu avec celui de Vivabox, à
+ * la même place et dans la même taille.
  */
 export default function LogoQuizButton({ onOpen, width = 50, height = 50 }: Props) {
   const [logoBlinking, setLogoBlinking] = useState(false)
   const hasOpenedRef = useRef(false)
   const [partnerLogo, setPartnerLogo] = useState<{ src: string; name: string } | null>(null)
   const [showPartner, setShowPartner] = useState(false)
+  // Rien d'affiché tant qu'on ne sait pas s'il y a un partenaire, et pas de
+  // fondu avant la première alternance : sinon le cadeau apparaît puis fond.
+  const [mounted, setMounted] = useState(false)
+  const [animate, setAnimate] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Lu après montage, avant affichage : localStorage n'existe pas au rendu serveur.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setMounted(true)
     const partner = getRememberedPartner()
     if (!partner?.miniLogo) return
 
-    // Lu après montage : localStorage n'existe pas au rendu serveur.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPartnerLogo({ src: partner.miniLogo, name: partner.name })
-    const interval = setInterval(() => setShowPartner(v => !v), PARTNER_SWAP_MS)
+    setShowPartner(true)
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const interval = setInterval(() => {
+      setAnimate(true)
+      setShowPartner(v => !v)
+    }, PARTNER_SWAP_MS)
     return () => clearInterval(interval)
   }, [])
 
@@ -70,8 +81,8 @@ export default function LogoQuizButton({ onOpen, width = 50, height = 50 }: Prop
       }}
     >
       <span
-        className="vb-logo-fade"
-        style={{ display: "flex", opacity: showPartner ? 0 : 1 }}
+        className={animate ? "vb-logo-fade" : undefined}
+        style={{ display: "flex", opacity: !mounted || showPartner ? 0 : 1 }}
       >
         <VivaboxLogo width={width} height={height} blinking={logoBlinking} />
       </span>
@@ -80,7 +91,7 @@ export default function LogoQuizButton({ onOpen, width = 50, height = 50 }: Prop
         <img
           src={partnerLogo.src}
           alt={partnerLogo.name}
-          className="vb-logo-fade"
+          className={animate ? "vb-logo-fade" : undefined}
           style={{
             position: "absolute",
             inset: 0,
