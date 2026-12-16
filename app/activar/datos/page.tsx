@@ -13,14 +13,14 @@ import { mapError } from "./_components/formHelpers"
 import { DatosCardBody } from "./_components/DatosCardBody"
 import { container, bgImage, bgOverlay, logo, logoRowWrap, logoLeaving, centerWrap } from "./_components/styles"
 import PartnerLogoRow from "@/components/activar/PartnerLogoRow"
-import { getFlowPartner } from "@/lib/utils/partner"
+import { getFlowPartner, setCodePartner } from "@/lib/utils/partner"
 import { reportError } from "@/lib/utils/reportError"
 
 // Réponse JSON des routes d'activation/vérification (forme souple : on lit success/error/data.token).
 const noSubscription = () => () => {}
 const serverPartner = () => undefined
 
-type ApiResult = { success?: boolean; error?: string; data?: { token?: string; codigo?: string } } | null
+type ApiResult = { success?: boolean; error?: string; data?: { token?: string; codigo?: string; partner?: string | null } } | null
 
 export default function DatosPage() {
   const router = useRouter()
@@ -158,6 +158,7 @@ console.log("activateData.error:", activateData?.error)
       if (activateData?.success && activateData?.data?.token) {
         sessionStorage.setItem("vb_session", activateData.data.token)
         sessionStorage.setItem("vb_codigo", activateData.data.codigo ?? codigo)
+        setCodePartner(activateData.data.partner)
         goToActivacionCompleta()
         return
       }
@@ -182,6 +183,7 @@ console.log("activateData.error:", activateData?.error)
         if (verifyData?.success && verifyData?.data?.token) {
           sessionStorage.setItem("vb_session", verifyData.data.token)
           sessionStorage.setItem("vb_codigo", verifyData.data.codigo ?? codigo)
+          setCodePartner(verifyData.data.partner)
           goToActivacionCompleta()
           return
         } else {
