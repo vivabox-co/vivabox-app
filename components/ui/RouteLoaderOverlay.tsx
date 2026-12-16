@@ -41,6 +41,8 @@ const SUPPRESSED_ACTIVATION_HOPS: [string, string][] = [
 
 function isSuppressedActivationHop(prevPathname: string, pathname: string) {
   if (prevPathname.startsWith("/r/") && pathname === "/activar/datos") return true
+  // Pages co-brandées /activar/<entreprise> : même glissement que /activar.
+  if (/^\/activar\/[^/]+$/.test(prevPathname) && pathname === "/activar/datos") return true
   return SUPPRESSED_ACTIVATION_HOPS.some(([from, to]) => prevPathname === from && pathname === to)
 }
 

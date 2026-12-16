@@ -8,6 +8,7 @@ import { raiseAlert } from "@/lib/services/securityAlert"
 import { generateSessionToken, hashSessionToken } from "@/lib/utils/sessionToken"
 import { SESSION_VALIDITY_DAYS } from "@/lib/constants/session"
 import { reportServerError } from "@/lib/services/errorAlert"
+import { getCodePartner } from "@/lib/services/codePartner"
 
 const RATE_LIMIT_MAX_ATTEMPTS = 5
 const RATE_LIMIT_WINDOW_MINUTES = 15
@@ -91,7 +92,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "SERVER_ERROR" })
     }
 
-    const response = NextResponse.json({ success: true, data: { token, expiresAt, codigo: normalizedCode } })
+    const partner = await getCodePartner(supabase, normalizedCode)
+
+    const response = NextResponse.json({ success: true, data: { token, expiresAt, codigo: normalizedCode, partner } })
     response.cookies.set("vb_session", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
