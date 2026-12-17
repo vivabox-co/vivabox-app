@@ -7,6 +7,7 @@ import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { DatosCardBody } from "@/app/activar/datos/_components/DatosCardBody"
 import { formatCode } from "@/app/activar/datos/_components/CodigoInput"
 import * as datos from "@/app/activar/datos/_components/styles"
+import Carta, { type CartaData } from "./Carta"
 
 // Mêmes durées que « Empezar » (components/activar/ActivarWelcome.tsx) : la
 // roue reste visible carte immobile, puis la carte glisse.
@@ -16,6 +17,9 @@ const CARD_TRANSITION_MS = 500
 const NOOP = () => {}
 
 type Props = {
+  id: string
+  carta: CartaData | null
+  vista: boolean
   code: string
   recipientName: string
   styles: Record<"container" | "bgImage" | "bgOverlay" | "card" | "button", React.CSSProperties>
@@ -26,7 +30,7 @@ type Props = {
 // Carte cadeau et son bouton « Activar mi Vivabox », qui mène directement au
 // formulaire, code et nom déjà remplis. Sans JavaScript ou sans
 // sessionStorage, le href garde l'ancien parcours (/activar?code=…).
-export default function RegaloCard({ code, recipientName, styles, intro, outro }: Props) {
+export default function RegaloCard({ id, carta, vista, code, recipientName, styles, intro, outro }: Props) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -62,6 +66,37 @@ export default function RegaloCard({ code, recipientName, styles, intro, outro }
     }, LOADING_PAUSE_MS)
   }
 
+  const regaloCard = (
+    <div
+      className="vb-activation-card-current"
+      style={{
+        ...styles.card,
+        transform: leaving ? "translateX(-100vw)" : "translateX(0)",
+      }}
+    >
+      {intro}
+
+      <a
+        href={`/activar?code=${encodeURIComponent(code)}`}
+        onClick={handleClick}
+        className="regalo-cta vb-btn-primary"
+        style={{ ...styles.button, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
+        aria-busy={loading}
+      >
+        {loading ? (
+          <>
+            <span className="vb-spinner-light" />
+            Comenzando...
+          </>
+        ) : (
+          "Activar mi Vivabox"
+        )}
+      </a>
+
+      {outro}
+    </div>
+  )
+
   return (
     <div
       style={{
@@ -82,34 +117,13 @@ export default function RegaloCard({ code, recipientName, styles, intro, outro }
         </div>
       )}
 
-      <div
-        className="vb-activation-card-current"
-        style={{
-          ...styles.card,
-          transform: leaving ? "translateX(-100vw)" : "translateX(0)",
-        }}
-      >
-        {intro}
-
-        <a
-          href={`/activar?code=${encodeURIComponent(code)}`}
-          onClick={handleClick}
-          className="regalo-cta vb-btn-primary"
-          style={{ ...styles.button, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
-          aria-busy={loading}
-        >
-          {loading ? (
-            <>
-              <span className="vb-spinner-light" />
-              Comenzando...
-            </>
-          ) : (
-            "Activar mi Vivabox"
-          )}
-        </a>
-
-        {outro}
-      </div>
+      {carta ? (
+        <Carta id={id} carta={carta} vista={vista} cardStyle={styles.card}>
+          {regaloCard}
+        </Carta>
+      ) : (
+        regaloCard
+      )}
 
       {/* Aperçu du formulaire, disposé comme sur /activar/datos, qui entre par
           la droite. */}

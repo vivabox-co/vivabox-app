@@ -1,0 +1,342 @@
+/* Message d'une Vivabox digitale : une enveloppe qui s'ouvre, la lettre en
+   sort. Trois états portés par des boutons radio (fermée / ouverte / cadeau),
+   en CSS seul : le message reste lisible sans JavaScript. */
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gift {
+  display: contents;
+}
+
+.ouverte:checked ~ .gift,
+.fermee:checked ~ .gift {
+  display: none;
+}
+
+.cadeau:checked ~ .message ~ .gift > * {
+  animation: fundido 0.35s ease both;
+}
+
+.cadeau:checked ~ .message {
+  display: none;
+}
+
+@keyframes fundido {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --u : un pixel de la maquette (enveloppe de 280 × 188), réduit sur les
+   écrans étroits ou bas. La marge basse de .message réserve la place que
+   l'enveloppe prend en descendant : la carte, centrée, ne remonte pas. */
+.message {
+  --u: min(1px, calc((100vw - 96px) / 280), max(0.78px, calc((100vh - 330px) / 342)));
+  --bajada: calc(122 * var(--u));
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  padding-bottom: var(--bajada);
+  transition: padding 0.8s ease 0.45s;
+}
+
+@supports (height: 100dvh) {
+  .message {
+    --u: min(1px, calc((100vw - 96px) / 280), max(0.78px, calc((100dvh - 330px) / 342)));
+  }
+}
+
+.ouverte:checked ~ .message {
+  padding-bottom: 0;
+}
+
+.logos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+
+.logoGift {
+  height: 60px;
+  width: auto;
+  display: block;
+}
+
+.wordmark {
+  height: 45px;
+  width: auto;
+  display: block;
+}
+
+.title {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 10px 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  text-align: center;
+  font-size: 14px;
+  color: #6b7a86;
+  /* En padding : une marge fusionnerait avec celle de l'enveloppe qui descend. */
+  margin: 0;
+  padding-bottom: 32px;
+}
+
+.stage {
+  position: relative;
+  width: calc(280 * var(--u));
+  height: calc(188 * var(--u));
+  margin: 0 auto calc(34 * var(--u));
+  perspective: 900px;
+  transition: margin 0.8s ease 0.45s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ouverte:checked ~ .message .stage {
+  margin-top: var(--bajada);
+}
+
+.stage > * {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.back {
+  inset: 0;
+  background: #c95f15;
+  border-radius: calc(18 * var(--u));
+  z-index: 1;
+  box-shadow: 0 12px 22px rgba(21, 47, 64, 0.16);
+}
+
+.front {
+  inset: 0;
+  background: #fe842f;
+  border-radius: calc(18 * var(--u));
+  z-index: 3;
+  -webkit-clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.flap {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(108 * var(--u));
+  background: #e97322;
+  border-radius: calc(18 * var(--u)) calc(18 * var(--u)) 0 0;
+  -webkit-clip-path: polygon(0 0, 100% 0, 50% 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  z-index: 4;
+  transform-origin: top;
+  pointer-events: none;
+  transition: transform 0.5s ease 0.6s, z-index 0s 0.8s;
+}
+
+.ouverte:checked ~ .message .flap {
+  transform: rotateX(180deg);
+  z-index: 0;
+  transition: transform 0.5s ease, z-index 0s 0.25s;
+}
+
+.seal {
+  left: 50%;
+  top: calc(80 * var(--u));
+  margin-left: calc(-29 * var(--u));
+  width: calc(58 * var(--u));
+  height: calc(58 * var(--u));
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.25s 0.8s;
+}
+
+.seal img {
+  height: calc(42 * var(--u));
+  width: calc(42 * var(--u));
+  object-fit: contain;
+}
+
+.ouverte:checked ~ .message .seal {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.para {
+  z-index: 5;
+  left: calc(14 * var(--u));
+  right: calc(14 * var(--u));
+  bottom: calc(14 * var(--u));
+  height: calc(62 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+  color: #fff;
+  font-size: calc(27 * var(--u));
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hit {
+  inset: 0;
+  z-index: 9;
+  cursor: pointer;
+}
+
+.ouverte:checked ~ .message .hit {
+  display: none;
+}
+
+.letter {
+  z-index: 2;
+  left: calc(14 * var(--u));
+  width: calc(252 * var(--u));
+  top: calc(14 * var(--u));
+  height: calc(164 * var(--u));
+  overflow: hidden;
+  background: #fffcf8;
+  border: 1px solid #f1e3d3;
+  border-radius: calc(14 * var(--u));
+  color: #0b3c5d;
+  box-shadow: 0 6px 18px rgba(120, 80, 40, 0.14);
+  pointer-events: none;
+  cursor: pointer;
+  transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.8s;
+}
+
+.ouverte:checked ~ .message .letter {
+  height: calc(272 * var(--u));
+  transform: translateY(calc(-216 * var(--u)));
+  pointer-events: auto;
+  transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s, height 0.9s 0.4s;
+}
+
+/* Partie de la lettre qui dépasse de l'enveloppe une fois sortie : le texte
+   s'y ajuste, signature comprise. */
+.texte {
+  position: absolute;
+  top: calc(12 * var(--u));
+  left: calc(16 * var(--u));
+  right: calc(16 * var(--u));
+  height: calc(186 * var(--u));
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+.texte > span {
+  display: block;
+}
+
+.to {
+  font-size: 1.1em;
+  margin-bottom: 0.24em;
+}
+
+.txt {
+  white-space: pre-line;
+}
+
+.sig {
+  font-size: 1.2em;
+  text-align: right;
+  margin-top: 0.25em;
+}
+
+.btns {
+  position: relative;
+  height: 52px;
+}
+
+.btn {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: #152f40;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.3s, visibility 0s;
+}
+
+.verRegalo {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ouverte:checked ~ .message .abrir {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+
+.ouverte:checked ~ .message .verRegalo {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s 1.3s, visibility 0s 1.3s;
+}
+
+/* Écrans bas : en-tête resserré pour que le bouton reste proche. */
+@media (max-height: 780px) {
+  .message > div {
+    padding-top: 24px !important;
+    padding-bottom: 24px !important;
+  }
+  .logos {
+    margin-bottom: 10px;
+  }
+  .logoGift {
+    height: 44px;
+  }
+  .wordmark {
+    height: 32px;
+  }
+  .title {
+    font-size: 24px;
+    margin: 6px 0;
+  }
+  .subtitle {
+    padding-bottom: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio ~ .message,
+  .radio ~ .message *,
+  .radio ~ .gift > * {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+}
