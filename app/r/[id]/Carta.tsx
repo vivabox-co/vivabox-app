@@ -5,6 +5,7 @@ import { Covered_By_Your_Grace } from "next/font/google"
 import { splitName } from "@/lib/utils/regaloPrefill"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { cartaCookie } from "@/lib/utils/regaloCarta"
+import Corazon from "./Corazon"
 import css from "./Carta.module.css"
 
 // Même écriture que l'aperçu de la carte physique sur le site.
@@ -41,6 +42,9 @@ export default function Carta({ id, carta, vista, cardStyle, children }: Props) 
   const verRegalo = useRef<HTMLLabelElement>(null)
   const nombre = splitName(carta.recipientName).nombre
   const de = splitName(carta.senderName).nombre
+  // Le site enregistre le cœur à la fin de la signature : « Camilo ♡ ».
+  const firma = carta.signature.trim()
+  const corazon = firma.endsWith("♡")
 
   // « Vu une fois » : le message est marqué à l'ouverture de l'enveloppe
   // seulement, jamais à la simple visite (aperçu de lien WhatsApp compris).
@@ -128,7 +132,12 @@ export default function Carta({ id, carta, vista, cardStyle, children }: Props) 
                 <span ref={texte} className={css.texte}>
                   {nombre && <span className={css.to}>{nombre},</span>}
                   <span className={css.txt}>{carta.message}</span>
-                  {carta.signature && <span className={css.sig}>{carta.signature}</span>}
+                  {firma && (
+                    <span className={css.sig}>
+                      {corazon ? firma.slice(0, -1).trim() : firma}
+                      {corazon && <Corazon className={css.corazon} />}
+                    </span>
+                  )}
                 </span>
               </label>
               <div className={css.front} />
