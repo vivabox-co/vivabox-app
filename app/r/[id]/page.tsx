@@ -59,14 +59,19 @@ export default async function RegaloPage({ params }: Props) {
     <>
       <Logos />
       <p style={eyebrow}>E-TICKET REGALO</p>
-      <h1 style={title}>{splitName(regalo.recipientName).nombre}, esto es para ti</h1>
-      <p style={subtitle}>
+      <h1 style={title}>{regalo.recipientName.trim() ? `${splitName(regalo.recipientName).nombre}, esto es para ti` : "Esto es para ti"}</h1>
+      <p style={regalo.message ? { ...subtitle, margin: "0 0 20px" } : subtitle}>
         {splitName(regalo.senderName).nombre} te regala{" "}
         {regalo.quantity > 1
           ? `${regalo.quantity} experiencias para vivir. Tú eliges cuáles.`
           : "una experiencia para vivir. Tú eliges cuál."}
       </p>
-
+      {regalo.message && (
+        <blockquote style={messageBox}>
+          <p style={messageText}>{regalo.message}</p>
+          {regalo.signature && <footer style={messageSignature}>{regalo.signature}</footer>}
+        </blockquote>
+      )}
     </>
   )
 
@@ -168,6 +173,9 @@ const wordmark: React.CSSProperties = { height: 45, width: "auto", display: "blo
 const eyebrow: React.CSSProperties = { textAlign: "center", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#FE842F", margin: 0 }
 const title: React.CSSProperties = { textAlign: "center", fontSize: 28, fontWeight: 700, lineHeight: 1.2, margin: "10px 0 8px" }
 const subtitle: React.CSSProperties = { textAlign: "center", fontSize: 14, color: GREY, margin: "0 0 32px" }
+const messageBox: React.CSSProperties = { margin: "0 0 28px", padding: "16px 18px", borderRadius: 18, background: "#FFF6EE", textAlign: "center" }
+const messageText: React.CSSProperties = { margin: 0, fontSize: 15, lineHeight: 1.55, color: NAVY, whiteSpace: "pre-line", overflowWrap: "anywhere" }
+const messageSignature: React.CSSProperties = { marginTop: 8, fontSize: 13, fontWeight: 600, color: NAVY }
 const codeLine: React.CSSProperties = { textAlign: "center", fontSize: 13, color: GREY, margin: "18px 0 0" }
 const codeValue: React.CSSProperties = { color: NAVY, fontWeight: 600, letterSpacing: "0.02em", whiteSpace: "nowrap", userSelect: "all" }
 const button: React.CSSProperties = {

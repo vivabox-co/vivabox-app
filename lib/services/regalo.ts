@@ -6,6 +6,9 @@ export type Regalo = {
   recipientName: string
   senderName: string
   quantity: number
+  // Mot de l acheteur, écrit après le paiement (Vivabox digitale). Vide sinon.
+  message: string
+  signature: string
   status: "available" | "activated" | "unavailable"
 }
 
@@ -28,9 +31,11 @@ export async function getRegalo(id: string): Promise<Regalo | null> {
 
   const { data: code } = await supabase
     .from("activation_codes")
-    .select("status, expires_at")
+    .select("status, expires_at, venta_id")
     .eq("code_normalized", regalo.code_normalized)
     .maybeSingle()
+
+  const card = code?.venta_id ? await getCard(code.venta_id, regalo.id) : null
 
   let status: Regalo["status"] = "unavailable"
   if (code?.status === "activated") status = "activated"
@@ -39,10 +44,50 @@ export async function getRegalo(id: string): Promise<Regalo | null> {
   return {
     id: regalo.id,
     codeNormalized: regalo.code_normalized,
-    recipientName: regalo.recipient_name,
+    recipientName: card?.para || regalo.recipient_name,
     senderName: regalo.sender_name,
     quantity: regalo.quantity ?? 1,
+    message: card?.message ?? "",
+    signature: card?.signature ?? "",
     status,
+  }
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
+
+// Message et prénom d une Vivabox digitale, lus sur la vente. Avec plusieurs
+// box, le n-ième lien (ids triés, comme sur le site) prend la n-ième carte.
+// Best-effort : sans message, la page s affiche comme avant.
+async function getCard(ventaId: string, regaloId: string) {
+  try {
+    const supabase = getSupabase()
+    const { data: venta, error } = await supabase
+      .from("ventas")
+      .select("delivery_type, message_para, message_de, message_mensaje, message_cajas")
+      .eq("id", ventaId)
+      .maybeSingle()
+
+    if (error || !venta || venta.delivery_type !== "digital") return null
+
+    if (!Array.isArray(venta.message_cajas)) {
+      return { para: text(venta.message_para), message: text(venta.message_mensaje), signature: text(venta.message_de) }
+    }
+
+    const { data: codes } = await supabase.from("activation_codes").select("code_normalized").eq("venta_id", ventaId)
+    if (!codes?.length) return null
+
+    const { data: regalos } = await supabase
+      .from("regalos")
+      .select("id")
+      .in("code_normalized", codes.map((row) => row.code_normalized))
+    const index = (regalos ?? []).map((row) => row.id as string).sort().indexOf(regaloId)
+    const caja = venta.message_cajas[index]
+    if (!caja) return null
+
+    return { para: text(caja.para), message: text(caja.mensaje), signature: text(caja.de) }
+  } catch (err) {
+    console.error("REGALO MESSAGE ERROR:", err)
+    return null
   }
 }
 
