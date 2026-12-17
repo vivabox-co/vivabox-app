@@ -5,6 +5,7 @@ import { Covered_By_Your_Grace } from "next/font/google"
 import { splitName } from "@/lib/utils/regaloPrefill"
 import { prefersReducedMotion } from "@/lib/utils/prefersReducedMotion"
 import { cartaCookie } from "@/lib/utils/regaloCarta"
+import { ajustarCarta } from "./cartaCuadrada"
 import Corazon from "./Corazon"
 import css from "./Carta.module.css"
 
@@ -38,7 +39,7 @@ export default function Carta({ id, carta, vista, cardStyle, children }: Props) 
   const fermee = useRef<HTMLInputElement>(null)
   const ouverte = useRef<HTMLInputElement>(null)
   const cadeau = useRef<HTMLInputElement>(null)
-  const texte = useRef<HTMLSpanElement>(null)
+  const zona = useRef<HTMLSpanElement>(null)
   const verRegalo = useRef<HTMLLabelElement>(null)
   const nombre = splitName(carta.recipientName).nombre
   const de = splitName(carta.senderName).nombre
@@ -79,27 +80,15 @@ export default function Carta({ id, carta, vista, cardStyle, children }: Props) 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- au montage seulement
   }, [])
 
-  // Plus grande écriture qui tient, signature comprise, dans la partie de la
-  // lettre qui dépasse de l'enveloppe (comme MessageCardPreview sur le site).
+  // Même composition que la carte imprimée et que l'aperçu du site.
   useLayoutEffect(() => {
-    const zone = texte.current
+    const zone = zona.current
     if (!zone) return
-
-    const fit = () => {
-      const width = zone.clientWidth
-      if (!width) return
-      let size = width * 0.096
-      zone.style.fontSize = `${size}px`
-      while (size > width * 0.05 && zone.scrollHeight > zone.clientHeight + 1) {
-        size -= 0.5
-        zone.style.fontSize = `${size}px`
-      }
-    }
-
-    fit()
-    const observer = new ResizeObserver(fit)
+    const ajustar = () => ajustarCarta(zone)
+    ajustar()
+    const observer = new ResizeObserver(ajustar)
     observer.observe(zone)
-    document.fonts?.ready.then(fit)
+    document.fonts?.ready.then(ajustar)
     return () => observer.disconnect()
   }, [carta.message, carta.signature, nombre])
 
@@ -129,15 +118,23 @@ export default function Carta({ id, carta, vista, cardStyle, children }: Props) 
                 htmlFor={`${radio}-regalo`}
                 className={`${css.letter} ${letra.className}`}
               >
-                <span ref={texte} className={css.texte}>
-                  {nombre && <span className={css.to}>{nombre},</span>}
-                  <span className={css.txt}>{carta.message}</span>
-                  {firma && (
-                    <span className={css.sig}>
-                      {corazon ? firma.slice(0, -1).trim() : firma}
-                      {corazon && <Corazon className={css.corazon} />}
+                <span className={css.cuadrado}>
+                  <span ref={zona} className={css.zona}>
+                    <span data-texto className={css.texte}>
+                      {nombre && (
+                        <span data-para className={css.to}>
+                          <span>{`${nombre},`}</span>
+                        </span>
+                      )}
+                      <p className={css.txt}>{carta.message.trim()}</p>
+                      {firma && (
+                        <span data-firma className={css.sig}>
+                          <span>{corazon ? firma.slice(0, -1).trim() : firma}</span>
+                          {corazon && <Corazon />}
+                        </span>
+                      )}
                     </span>
-                  )}
+                  </span>
                 </span>
               </label>
               <div className={css.front} />

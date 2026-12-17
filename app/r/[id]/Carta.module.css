@@ -35,8 +35,8 @@
    écrans étroits ou bas. La marge basse de .message réserve la place que
    l'enveloppe prend en descendant : la carte, centrée, ne remonte pas. */
 .message {
-  --u: min(1px, calc((100vw - 96px) / 280), max(0.78px, calc((100vh - 330px) / 342)));
-  --bajada: calc(122 * var(--u));
+  --u: min(1px, calc((100vw - 96px) / 280), max(0.78px, calc((100vh - 330px) / 380)));
+  --bajada: calc(160 * var(--u));
   position: relative;
   z-index: 1;
   width: 100%;
@@ -47,7 +47,7 @@
 
 @supports (height: 100dvh) {
   .message {
-    --u: min(1px, calc((100vw - 96px) / 280), max(0.78px, calc((100dvh - 330px) / 342)));
+    --u: min(1px, calc((100vw - 96px) / 280), max(0.78px, calc((100dvh - 330px) / 380)));
   }
 }
 
@@ -229,62 +229,59 @@
 }
 
 .ouverte:checked ~ .message .letter {
-  height: calc(272 * var(--u));
-  transform: translateY(calc(-216 * var(--u)));
+  height: calc(310 * var(--u));
+  transform: translateY(calc(-254 * var(--u)));
   pointer-events: auto;
   transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s, height 0.9s 0.4s;
 }
 
-/* Partie de la lettre qui dépasse de l'enveloppe une fois sortie : le texte
-   s'y ajuste, signature comprise. */
-.texte {
+/* Le carré qui dépasse de l'enveloppe une fois la lettre sortie : le même que
+   celui qu'on imprime. Tailles et centrage : cartaCuadrada.ts. */
+.cuadrado {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.zona {
   position: absolute;
-  top: calc(12 * var(--u));
-  left: calc(16 * var(--u));
-  right: calc(16 * var(--u));
-  height: calc(186 * var(--u));
+  inset: 6.9% 5.9%;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
-  overflow-y: auto;
-  line-height: 1.22;
-  overflow-wrap: anywhere;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.3;
+  /* Sans JavaScript ; avec, la taille est ajustée au message. */
+  font-size: calc(17 * var(--u));
 }
 
-.texte > span {
+.texte {
   display: block;
-}
-
-/* Prénom, message et signature centrés ensemble en hauteur. Des marges auto
-   plutôt que justify-content : un texte qui déborde reste défilable. */
-.texte > :first-child {
-  margin-top: auto;
-}
-
-.texte > :last-child {
-  margin-bottom: auto;
+  flex-shrink: 0;
 }
 
 .to {
-  font-size: 1.1em;
-  margin-bottom: 0.24em;
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .txt {
-  white-space: pre-line;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .sig {
-  font-size: 1.2em;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3em;
+  margin-top: 0.3em;
   text-align: right;
-  margin-top: 0.25em;
-}
-
-.corazon {
-  display: inline-block;
-  margin-left: 0.25em;
-  vertical-align: -0.12em;
-  overflow: visible;
+  white-space: nowrap;
 }
 
 .btns {
