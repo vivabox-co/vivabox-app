@@ -203,8 +203,12 @@
   cursor: pointer;
 }
 
+/* Reste en place le temps que la lettre sorte : sinon une double touche sur
+   l'enveloppe ouvrirait la page cadeau avant d'avoir lu le message. */
 .ouverte:checked ~ .message .hit {
-  display: none;
+  visibility: hidden;
+  cursor: default;
+  transition: visibility 0s 1.3s;
 }
 
 .letter {
@@ -338,5 +342,8 @@
     transition-duration: 0s !important;
     transition-delay: 0s !important;
     animation: none !important;
+  }
+  .radio.ouverte:checked ~ .message .hit {
+    transition-delay: 0.6s !important;
   }
 }

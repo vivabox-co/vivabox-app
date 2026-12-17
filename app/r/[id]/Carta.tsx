@@ -103,9 +103,9 @@ export default function Carta({ id, carta, vista, cardStyle, children }: Props) 
 
   return (
     <>
-      <input ref={fermee} type="radio" name={radio} className={`${css.radio} ${css.fermee}`} defaultChecked={!vista} tabIndex={-1} aria-hidden="true" />
-      <input ref={ouverte} type="radio" name={radio} id={`${radio}-abierta`} className={`${css.radio} ${css.ouverte}`} onChange={alAbrir} tabIndex={-1} aria-hidden="true" />
-      <input ref={cadeau} type="radio" name={radio} id={`${radio}-regalo`} className={`${css.radio} ${css.cadeau}`} defaultChecked={vista} tabIndex={-1} aria-hidden="true" />
+      <input ref={fermee} type="radio" autoComplete="off" name={radio} className={`${css.radio} ${css.fermee}`} defaultChecked={!vista} tabIndex={-1} aria-hidden="true" />
+      <input ref={ouverte} type="radio" autoComplete="off" name={radio} id={`${radio}-abierta`} className={`${css.radio} ${css.ouverte}`} onChange={alAbrir} tabIndex={-1} aria-hidden="true" />
+      <input ref={cadeau} type="radio" autoComplete="off" name={radio} id={`${radio}-regalo`} className={`${css.radio} ${css.cadeau}`} defaultChecked={vista} tabIndex={-1} aria-hidden="true" />
 
       {!vista && (
         <div className={css.message}>

@@ -117,7 +117,7 @@ export default function RegaloCard({ id, carta, vista, code, recipientName, styl
         </div>
       )}
 
-      {carta ? (
+      {carta && !vista ? (
         <Carta id={id} carta={carta} vista={vista} cardStyle={styles.card}>
           {regaloCard}
         </Carta>
