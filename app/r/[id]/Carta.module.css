@@ -255,6 +255,16 @@
   display: block;
 }
 
+/* Prénom, message et signature centrés ensemble en hauteur. Des marges auto
+   plutôt que justify-content : un texte qui déborde reste défilable. */
+.texte > :first-child {
+  margin-top: auto;
+}
+
+.texte > :last-child {
+  margin-bottom: auto;
+}
+
 .to {
   font-size: 1.1em;
   margin-bottom: 0.24em;
