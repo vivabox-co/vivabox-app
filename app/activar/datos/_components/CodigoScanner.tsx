@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { CODE_ALPHABET, extractCode } from "@/lib/utils/extractCode"
+import { extractCode } from "@/lib/utils/extractCode"
+import { getOcrWorker, installOcrCleanup, preloadOcrWorker, resetOcrWorker, type OcrWorker } from "./ocrEngine"
 import { createScanConsensus } from "@/lib/utils/scanConsensus"
 
 /* Scan du code « VIVA-XXXX-XXXX » par la caméra (OCR), repris de Raoul
@@ -13,7 +14,6 @@ import { createScanConsensus } from "@/lib/utils/scanConsensus"
    ses fichiers sont servis par l'app elle-même (public/ocr), sans CDN. La
    caméra exige HTTPS et la Permissions-Policy `camera=(self)` (next.config.ts). */
 
-const WHITELIST = `VIVA-${CODE_ALPHABET}`
 const TARGET_WIDTH = 1400 // largeur cible de la zone recadrée avant l'OCR
 const MAX_SCALE = 6
 const SLOW_AFTER_MS = 15000 // au-delà, on suggère plus de lumière / la saisie à la main (le scan continue)
@@ -64,16 +64,6 @@ function binarize(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/png"))
 }
 
-type OcrWorker = Awaited<ReturnType<typeof makeWorker>>
-
-async function makeWorker() {
-  const { createWorker, PSM } = await import("tesseract.js")
-  const base = `${window.location.origin}/ocr`
-  const worker = await createWorker("eng", 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base, gzip: true })
-  await worker.setParameters({ tessedit_char_whitelist: WHITELIST, tessedit_pageseg_mode: PSM.SPARSE_TEXT })
-  return worker
-}
-
 /** Découpe l'image du viseur. La vidéo est affichée en « cover » : on remonte du cadre (px écran) vers les pixels natifs. */
 function cropFrame(video: HTMLVideoElement, guide: HTMLElement): HTMLCanvasElement {
   const vr = video.getBoundingClientRect(), gr = guide.getBoundingClientRect()
@@ -121,6 +111,13 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
   const cb = useRef({ onDetected, onMessage })
   cb.current = { onDetected, onMessage }
 
+  // Prépare le moteur en tâche de fond peu après l'affichage de la page : le scanner s'ouvre alors presque prêt.
+  useEffect(() => {
+    installOcrCleanup()
+    const t = setTimeout(preloadOcrWorker, 1500)
+    return () => clearTimeout(t)
+  }, [])
+
   useEffect(() => {
     if (!open) return
     let cancelled = false
@@ -141,8 +138,8 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
       if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
       if (videoRef.current) videoRef.current.srcObject = stream
       try {
-        worker = await makeWorker()
-        if (cancelled) { void worker.terminate(); worker = null; return }
+        worker = await getOcrWorker()
+        if (cancelled) return
         setReady(true)
         const consensus = createScanConsensus(2)
         while (!cancelled) {
@@ -166,6 +163,7 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
       } catch (e) {
         if (cancelled) return
         console.error("Scan OCR", e)
+        resetOcrWorker()
         setOpen(false)
         cb.current.onMessage(SCAN_NOT_READ)
       }
@@ -174,7 +172,6 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
       cancelled = true
       clearTimeout(slowTimer)
       stream?.getTracks().forEach((t) => t.stop())
-      void worker?.terminate()
     }
   }, [open])
 
