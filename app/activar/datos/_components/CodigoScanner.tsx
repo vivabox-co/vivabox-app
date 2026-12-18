@@ -108,6 +108,25 @@ type Props = {
 // si DEUX lectures identiques se suivent (lib/utils/scanConsensus). Seul le
 // texte qui a exactement la forme d'un code (VIVA + 8 caractères valides) compte ;
 // le reste de ce que voit la caméra est ignoré et remet la série à zéro.
+function CameraIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+          <circle cx="12" cy="13" r="3.6" />
+        </svg>
+  )
+}
+
+/** Même icône, sans action : pour l'aperçu statique de l'accueil (/activar), afin que
+    l'écran réel la remplace sans qu'elle apparaisse d'un coup. */
+export function CodigoScannerPreview() {
+  return (
+    <span aria-hidden="true" style={{ ...iconBtn, cursor: "default", pointerEvents: "none" }}>
+      <CameraIcon />
+    </span>
+  )
+}
+
 export function CodigoScanner({ onDetected, onMessage }: Props) {
   const [open, setOpen] = useState(false)
   const [found, setFound] = useState(false)
@@ -187,10 +206,7 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
   return (
     <>
       <button type="button" onClick={start} aria-label="Escanear código" style={iconBtn}>
-        <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
-          <circle cx="12" cy="13" r="3.6" />
-        </svg>
+        <CameraIcon />
       </button>
 
       {/* Portail vers <body> : la carte a un backdrop-filter, qui piégerait un

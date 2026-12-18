@@ -38,6 +38,12 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
     return () => setHideNav(false)
   }, [])
 
+  // Précharge la page suivante dès l'accueil : le bouton n'a plus à attendre
+  // son code (et la vérification de session) après l'animation de la carte.
+  useEffect(() => {
+    router.prefetch("/activar/datos")
+  }, [router])
+
   // Lien/QR d'e-ticket (/activar?code=VIVA-XXXX-XXXX) : on mémorise le code
   // pour pré-remplir /activar/datos, puis on le retire de la barre d'adresse.
   // Page standard uniquement (pas les pages co-brandées).
