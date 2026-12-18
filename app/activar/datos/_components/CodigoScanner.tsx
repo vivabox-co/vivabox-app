@@ -112,6 +112,9 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
   const [open, setOpen] = useState(false)
   const [found, setFound] = useState(false)
   const [slow, setSlow] = useState(false)
+  const [ready, setReady] = useState(false) // moteur chargé : la lecture a commencé
+  const [seen, setSeen] = useState(false) // une lecture vue, pas encore confirmée
+  const [tick, setTick] = useState(0) // +1 à chaque lecture terminée : fait clignoter le cadre
   const videoRef = useRef<HTMLVideoElement>(null)
   const guideRef = useRef<HTMLDivElement>(null)
   // Les callbacks du parent changent à chaque rendu : on garde les derniers sans relancer la caméra.
@@ -125,6 +128,8 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
     let worker: OcrWorker | null = null
     setFound(false)
     setSlow(false)
+    setReady(false)
+    setSeen(false)
     const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
     ;(async () => {
       try {
@@ -138,13 +143,17 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
       try {
         worker = await makeWorker()
         if (cancelled) { void worker.terminate(); worker = null; return }
+        setReady(true)
         const consensus = createScanConsensus(2)
         while (!cancelled) {
           const video = videoRef.current, guide = guideRef.current
           if (!video || !guide || !video.videoWidth) { await sleep(150); continue }
           const { data } = await worker.recognize(await binarize(cropFrame(video, guide)))
           if (cancelled) break
-          const code = consensus.push(extractCode(data.text))
+          const read = extractCode(data.text)
+          const code = consensus.push(read)
+          setSeen(!!read && !code)
+          setTick((n) => n + 1)
           if (code) {
             navigator.vibrate?.(80)
             setFound(true)
@@ -190,10 +199,17 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
         <div role="dialog" aria-modal="true" aria-label="Escanear código" style={overlay}>
           <div style={view}>
             <video ref={videoRef} autoPlay playsInline muted style={videoStyle} />
+            <style>{SCAN_CSS}</style>
             <p style={hint}>
-              {found ? "¡Código leído!" : slow ? "¿Cuesta leerlo? Prueba con más luz o escríbelo a mano." : "Encuadra el código dentro del rectángulo: se lee solo…"}
+              {found ? "¡Código leído!"
+                : slow ? "¿Cuesta leerlo? Prueba con más luz o escríbelo a mano."
+                : !ready ? <><span className="vb-spin" />Preparando la cámara…</>
+                : <><span className="vb-spin" />Leyendo…</>}
             </p>
-            <div ref={guideRef} style={found ? { ...guide, border: "3px solid #4ade80" } : guide} />
+            <div ref={guideRef} style={found ? { ...guide, border: "3px solid #4ade80" } : seen ? { ...guide, border: "2px solid #facc15" } : guide}>
+              {ready && !found && <div className="vb-scanline" style={seen ? { background: "#facc15" } : undefined} />}
+              {tick > 0 && <div key={tick} className="vb-flash" />}
+            </div>
           </div>
           <div style={bar}>
             <button type="button" onClick={() => setOpen(false)} style={btnGhost}>Cancelar</button>
@@ -204,6 +220,15 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
     </>
   )
 }
+
+const SCAN_CSS = `
+.vb-spin{display:inline-block;width:13px;height:13px;margin-right:8px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;vertical-align:-2px;animation:vb-rot .8s linear infinite}
+.vb-scanline{position:absolute;left:0;right:0;height:2px;background:#4ade80;animation:vb-scan 1.6s ease-in-out infinite alternate}
+.vb-flash{position:absolute;inset:0;pointer-events:none;animation:vb-fl .9s ease-out forwards}
+@keyframes vb-rot{to{transform:rotate(360deg)}}
+@keyframes vb-scan{from{top:0}to{top:calc(100% - 2px)}}
+@keyframes vb-fl{from{background:rgba(255,255,255,.28)}to{background:transparent}}
+`
 
 const iconBtn: React.CSSProperties = {
   position: "absolute",
@@ -240,6 +265,7 @@ const hint: React.CSSProperties = {
   left: 0,
   right: 0,
   top: "22%",
+  zIndex: 1, // au-dessus de l'ombre du viseur, sinon le texte est assombri
   margin: 0,
   padding: "0 32px",
   textAlign: "center",
@@ -260,6 +286,7 @@ const guide: React.CSSProperties = {
   borderRadius: 12,
   border: "2px solid rgba(255,255,255,0.9)",
   boxShadow: "0 0 0 2000px rgba(0,0,0,0.55)",
+  overflow: "hidden",
 }
 
 const bar: React.CSSProperties = {
