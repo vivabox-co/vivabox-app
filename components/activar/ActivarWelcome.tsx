@@ -9,6 +9,7 @@ import { DatosCardBody } from "@/app/activar/datos/_components/DatosCardBody"
 import type { Partner } from "@/lib/constants/partners"
 import { clearPartnerFlow, rememberPartner } from "@/lib/utils/partner"
 import PartnerLogoRow from "@/components/activar/PartnerLogoRow"
+import AyudaActivacion from "@/components/activar/AyudaActivacion"
 
 const CARD_TRANSITION_MS = 500
 
@@ -139,6 +140,8 @@ export default function ActivarWelcome({ partner }: { partner?: Partner }) {
           )}
         </div>
       </div>
+
+      <AyudaActivacion paso="bienvenida" />
     </div>
   )
 }

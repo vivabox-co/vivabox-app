@@ -13,6 +13,7 @@ import { mapError } from "./_components/formHelpers"
 import { DatosCardBody } from "./_components/DatosCardBody"
 import { container, bgImage, bgOverlay, logo, logoRowWrap, logoLeaving, centerWrap } from "./_components/styles"
 import PartnerLogoRow from "@/components/activar/PartnerLogoRow"
+import AyudaActivacion from "@/components/activar/AyudaActivacion"
 import { getFlowPartner, setCodePartner } from "@/lib/utils/partner"
 import { reportError } from "@/lib/utils/reportError"
 
@@ -40,6 +41,7 @@ export default function DatosPage() {
   const [aceptaTerminos, setAceptaTerminos] = useState(false)
   const [aceptaNovedades, setAceptaNovedades] = useState(false)
   const [error, setError] = useState("")
+  const [codigosRechazados, setCodigosRechazados] = useState(0)
   const [loading, setLoading] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const { ref: nextCardRef, minHeight: nextCardMinHeight } = useNextCardMinHeight(leaving)
@@ -199,6 +201,7 @@ console.log("activateData.error:", activateData?.error)
       const errorCode = activateData?.error || "UNKNOWN"
       reportError("Activation", errorCode)
       setError(mapError(errorCode))
+      if (errorCode === "INVALID") setCodigosRechazados((n) => n + 1)
       setLoading(false)
 
     } catch (err) {
@@ -297,6 +300,8 @@ console.log("activateData.error:", activateData?.error)
           )}
         </div>
       </div>
+
+      <AyudaActivacion paso="datos" codigosRechazados={codigosRechazados} />
     </div>
   )
 }
