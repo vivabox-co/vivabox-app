@@ -37,9 +37,11 @@ export function formatCode(value: string) {
 export function CodigoInput({
   value,
   onChange,
+  trailing,
 }: {
   value: string
   onChange: (value: string) => void
+  trailing?: React.ReactNode
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   // Position à restaurer après le prochain re-render déclenché par un
@@ -102,7 +104,7 @@ export function CodigoInput({
     }
   }
 
-  return (
+  const field = (
     <input
       ref={inputRef}
       value={value}
@@ -113,7 +115,18 @@ export function CodigoInput({
       onFocus={clampCursor}
       onKeyUp={clampCursor}
       placeholder="VIVA-XXXX-XXXX"
-      style={inputCode}
+      style={trailing ? { ...inputCode, paddingLeft: 46, paddingRight: 46 } : inputCode}
     />
+  )
+
+  if (!trailing) return field
+
+  // `trailing` (icône de scan) se pose dans le champ, à droite ; le padding
+  // symétrique garde le code centré.
+  return (
+    <div style={{ position: "relative" }}>
+      {field}
+      {trailing}
+    </div>
   )
 }

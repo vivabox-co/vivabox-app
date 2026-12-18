@@ -3,10 +3,12 @@
 import { LEGAL_TERMS_PATH, LEGAL_PRIVACY_PATH } from "@/lib/constants/legal"
 import { toIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
 import { BirthParts, EMPTY_BIRTH, NOOP_CHANGE } from "./shared"
-import { CodigoInput } from "./CodigoInput"
+import { useState } from "react"
+import { CodigoInput, formatCode } from "./CodigoInput"
+import { CodigoScanner, SCAN_NOT_READ } from "./CodigoScanner"
 import { BirthInput } from "./BirthInput"
 import { isFormComplete } from "./formHelpers"
-import { cardSoft, h1, section, label, helper, included, input, nameRow, inputHalf, dateLabel, dateError, guardianBox, guardianTitle, guardianText, errorText, consentLabel, consentCheckbox, consentLink, btnActive, btnDisabled } from "./styles"
+import { cardSoft, h1, section, label, helper, included, scanOk, scanError, scanNote, input, nameRow, inputHalf, dateLabel, dateError, guardianBox, guardianTitle, guardianText, errorText, consentLabel, consentCheckbox, consentLink, btnActive, btnDisabled } from "./styles"
 
 /* ============================= */
 /* CARTE (contenu) — exportée : réutilisée telle quelle par
@@ -84,6 +86,17 @@ export function DatosCardBody({
   const formComplete = isFormComplete(codigo, nombre, apellido, email, aceptaTerminos, birthIso !== null || (!birth.dia && !birth.mes && !birth.anio), isMinor, guardianNombre, guardianEmail)
   const ctaEnabled = formComplete && !loading && !disabled
 
+  // Scan du code par la caméra : seulement quand le champ est réellement
+  // éditable (pas dans l'aperçu statique, pas si le code vient d'un lien).
+  const canScan = !disabled && !codigoPrellenado
+  const [scanMessage, setScanMessage] = useState<string | null>(null)
+  const [scanned, setScanned] = useState(false)
+  const handleScanned = (code: string) => {
+    setScanMessage(null)
+    setScanned(true)
+    onCodigoChange(formatCode(code))
+  }
+
   return (
     <div style={cardSoft}>
 
@@ -95,9 +108,19 @@ export function DatosCardBody({
         <div style={section}>
           <p style={label}>Código Vivabox</p>
 
-          <CodigoInput value={codigo} onChange={onCodigoChange} />
+          <CodigoInput
+            value={codigo}
+            onChange={(v) => { setScanned(false); onCodigoChange(v) }}
+            trailing={canScan ? <CodigoScanner onDetected={handleScanned} onMessage={setScanMessage} /> : undefined}
+          />
 
-          {!codigoPrellenado && <p style={helper}>Está dentro de tu cajita</p>}
+          {scanMessage ? (
+            <p style={scanMessage === SCAN_NOT_READ ? scanError : scanNote}>{scanMessage}</p>
+          ) : scanned ? (
+            <p style={scanOk}>✓ Código leído. Revísalo y completa tus datos.</p>
+          ) : (
+            !codigoPrellenado && <p style={helper}>Está dentro de tu cajita</p>
+          )}
         </div>
 
         {/* NOMBRE + APELLIDO — même ligne, ~50/50, comme demandé pour ne pas

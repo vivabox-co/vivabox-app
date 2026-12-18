@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { normalizeCode } from "./normalizeCode"
+import { extractCode } from "./extractCode"
 import { isValidEmail } from "./isValidEmail"
 import { buildSurplusReference } from "./bookingSurplusReference"
 
@@ -10,6 +11,17 @@ describe("normalizeCode", () => {
   })
   it("tolère les valeurs vides", () => {
     expect(normalizeCode("")).toBe("")
+  })
+})
+
+describe("extractCode", () => {
+  it("retrouve un code au milieu de bruit OCR", () => {
+    expect(extractCode("Tu código\nViva-K7M2-9QXD ~")).toBe("VIVAK7M29QXD")
+  })
+  it("refuse les caractères ambigus et les codes trop courts", () => {
+    expect(extractCode("VIVA-K7M2-9QX0")).toBeNull()
+    expect(extractCode("VIVA-K7M2")).toBeNull()
+    expect(extractCode("")).toBeNull()
   })
 })
 

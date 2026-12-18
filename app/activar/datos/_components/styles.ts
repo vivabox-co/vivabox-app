@@ -179,6 +179,11 @@ export const guardianText: React.CSSProperties = {
   lineHeight: 1.4,
 }
 
+// Messages sous le champ du code après un scan (voir CodigoScanner.tsx).
+export const scanOk: React.CSSProperties = { fontSize: 12.5, color: "#1f7a3a", textAlign: "left", margin: "6px 0 0", lineHeight: 1.35 }
+export const scanError: React.CSSProperties = { fontSize: 12.5, color: "#d92d20", textAlign: "left", margin: "6px 0 0", lineHeight: 1.35 }
+export const scanNote: React.CSSProperties = { fontSize: 12.5, color: "#5b6b75", textAlign: "left", margin: "6px 0 0", lineHeight: 1.35 }
+
 export const errorText = {
   color: "red",
   fontSize: 13,
