@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import { getWhatsAppLink } from "@/lib/constants/contact"
 
@@ -8,6 +8,8 @@ import { getWhatsAppLink } from "@/lib/constants/contact"
 // droite. Il ouvre, à sa gauche, une bulle de largeur fixe avec une phrase
 // qui dit quoi faire sur l'écran, et un bouton WhatsApp. Après deux codes
 // refusés, la bulle s'ouvre toute seule avec un message sur le code.
+// Un clic en dehors de la bulle (ou la touche Échap) la ferme ; ce clic ne
+// fait que fermer, il n'active pas l'élément visé.
 // Le message WhatsApp contient l'étape, jamais le code.
 
 const NAVY = "#152F40"
@@ -21,6 +23,42 @@ export default function AyudaActivacion({
   codigosRechazados?: number
 }) {
   const [abierto, setAbierto] = useState(false)
+
+  const bubbleRef = useRef<HTMLDivElement>(null)
+  const fabRef = useRef<HTMLButtonElement>(null)
+
+  // Fermeture au clic en dehors (le bouton "?" gère son propre basculement).
+  // Le clic qui ferme est avalé pour ne pas déclencher l'élément visé.
+  useEffect(() => {
+    if (!abierto) return
+    let avaler = false
+    const dehors = (e: Event) => {
+      const t = e.target as Node
+      return !bubbleRef.current?.contains(t) && !fabRef.current?.contains(t)
+    }
+    const onPointerDown = (e: PointerEvent) => {
+      if (!dehors(e)) return
+      avaler = true
+      setAbierto(false)
+    }
+    const onClick = (e: MouseEvent) => {
+      if (!avaler) return
+      avaler = false
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAbierto(false)
+    }
+    document.addEventListener("pointerdown", onPointerDown, true)
+    document.addEventListener("click", onClick, true)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true)
+      document.removeEventListener("click", onClick, true)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [abierto])
 
   // Ouverture automatique à partir du 2e code refusé.
   useEffect(() => {
@@ -36,7 +74,7 @@ export default function AyudaActivacion({
   return (
     <>
       {abierto && (
-        <div style={bubble} role="dialog" aria-label="Ayuda">
+        <div ref={bubbleRef} style={bubble} role="dialog" aria-label="Ayuda">
           <p style={texto}>
             {falla ? (
               <>
@@ -60,6 +98,7 @@ export default function AyudaActivacion({
       )}
 
       <button
+        ref={fabRef}
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-label={abierto ? "Cerrar la ayuda" : "Abrir la ayuda"}
