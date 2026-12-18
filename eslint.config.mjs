@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "video-exports/**",
     ".claude/**",
     "app/demo/**",
+    // Bibliothèque Tesseract minifiée (OCR du code), non écrite par nous:
+    "public/ocr/**",
   ]),
   // Règles React Compiler (eslint-config-next 16.4) : signalent des patterns courants
   // (lecture de sessionStorage/matchMedia dans un effet, refs en rendu) dont la
