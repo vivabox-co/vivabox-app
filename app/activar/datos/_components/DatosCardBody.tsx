@@ -5,7 +5,7 @@ import { toIsoBirthDate, isMinorBirthDate } from "@/lib/utils/age"
 import { BirthParts, EMPTY_BIRTH, NOOP_CHANGE } from "./shared"
 import { useState } from "react"
 import { CodigoInput, formatCode } from "./CodigoInput"
-import { CodigoScanner, SCAN_NOT_READ } from "./CodigoScanner"
+import { CodigoScanner, CodigoScannerPreview, SCAN_NOT_READ } from "./CodigoScanner"
 import { BirthInput } from "./BirthInput"
 import { isFormComplete } from "./formHelpers"
 import { cardSoft, h1, section, label, helper, included, scanOk, scanError, scanNote, input, nameRow, inputHalf, dateLabel, dateError, guardianBox, guardianTitle, guardianText, errorText, consentLabel, consentCheckbox, consentLink, btnActive, btnDisabled } from "./styles"
@@ -111,7 +111,7 @@ export function DatosCardBody({
           <CodigoInput
             value={codigo}
             onChange={(v) => { setScanned(false); onCodigoChange(v) }}
-            trailing={canScan ? <CodigoScanner onDetected={handleScanned} onMessage={setScanMessage} /> : undefined}
+            trailing={canScan ? <CodigoScanner onDetected={handleScanned} onMessage={setScanMessage} /> : disabled && !codigoPrellenado ? <CodigoScannerPreview /> : undefined}
           />
 
           {scanMessage ? (
