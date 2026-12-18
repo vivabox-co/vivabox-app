@@ -203,11 +203,17 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
             <p style={hint}>
               {found ? "¡Código leído!"
                 : slow ? "¿Cuesta leerlo? Prueba con más luz o escríbelo a mano."
-                : !ready ? <><span className="vb-spin" />Preparando la cámara…</>
-                : <><span className="vb-spin" />Leyendo…</>}
+                : "Encuadra el código dentro del rectángulo"}
             </p>
-            <div ref={guideRef} style={found ? { ...guide, border: "3px solid #4ade80" } : seen ? { ...guide, border: "2px solid #facc15" } : guide}>
+            <div
+              ref={guideRef}
+              className={ready ? undefined : "vb-pulse"}
+              style={found ? { ...guide, border: "3px solid #4ade80" } : seen ? { ...guide, border: "2px solid #facc15" } : guide}
+            >
+              {/* Tant que le moteur charge : voile + spinner DANS le cadre, là où le client regarde. */}
+              {!ready && <div className="vb-veil"><span className="vb-spin" />Preparando…</div>}
               {ready && !found && <div className="vb-scanline" style={seen ? { background: "#facc15" } : undefined} />}
+              {ready && !found && <span className="vb-reading">Leyendo…</span>}
               {tick > 0 && <div key={tick} className="vb-flash" />}
             </div>
           </div>
@@ -222,9 +228,13 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
 }
 
 const SCAN_CSS = `
-.vb-spin{display:inline-block;width:13px;height:13px;margin-right:8px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;vertical-align:-2px;animation:vb-rot .8s linear infinite}
+.vb-spin{display:inline-block;width:16px;height:16px;flex:none;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;vertical-align:-2px;animation:vb-rot .8s linear infinite}
 .vb-scanline{position:absolute;left:0;right:0;height:2px;background:#4ade80;animation:vb-scan 1.6s ease-in-out infinite alternate}
 .vb-flash{position:absolute;inset:0;pointer-events:none;animation:vb-fl .9s ease-out forwards}
+.vb-veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(11,16,21,.72);color:#fff;font-size:15px;font-weight:500}
+.vb-reading{position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#fff;font-size:11px}
+.vb-pulse{animation:vb-pu 1.2s ease-in-out infinite}
+@keyframes vb-pu{0%,100%{border-color:rgba(255,255,255,.3)}50%{border-color:#fff}}
 @keyframes vb-rot{to{transform:rotate(360deg)}}
 @keyframes vb-scan{from{top:0}to{top:calc(100% - 2px)}}
 @keyframes vb-fl{from{background:rgba(255,255,255,.28)}to{background:transparent}}
