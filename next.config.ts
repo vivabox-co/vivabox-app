@@ -7,7 +7,8 @@
 // API), tuiles Leaflet (Stadia Maps), images Pexels.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://checkout.wompi.co",
+  // 'wasm-unsafe-eval' : le moteur OCR du scan du code (public/ocr) est du WebAssembly.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://checkout.wompi.co",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://tiles.stadiamaps.com https://images.pexels.com https://www.pexels.com https://*.wompi.co",
   "font-src 'self' data:",
@@ -26,8 +27,10 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // La carte demande la géolocalisation (components/map/MapView.tsx) ; le reste est coupé.
-  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=(), payment=(self), usb=(), interest-cohort=()' },
+  // La carte demande la géolocalisation (components/map/MapView.tsx) et l'activation
+  // la caméra pour scanner le code (app/activar/datos/_components/CodigoScanner.tsx) ;
+  // le reste est coupé.
+  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(self), microphone=(), payment=(self), usb=(), interest-cohort=()' },
   { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
 ]
 
