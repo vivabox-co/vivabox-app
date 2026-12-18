@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { CODE_ALPHABET, extractCode } from "@/lib/utils/extractCode"
+import { createScanConsensus } from "@/lib/utils/scanConsensus"
 
 /* Scan du code « VIVA-XXXX-XXXX » par la caméra (OCR), repris de Raoul
    (web/src/components/CodeScanner.tsx). Le code n'a ni QR ni code-barres : on
@@ -15,6 +16,8 @@ import { CODE_ALPHABET, extractCode } from "@/lib/utils/extractCode"
 const WHITELIST = `VIVA-${CODE_ALPHABET}`
 const TARGET_WIDTH = 1400 // largeur cible de la zone recadrée avant l'OCR
 const MAX_SCALE = 6
+const SLOW_AFTER_MS = 15000 // au-delà, on suggère plus de lumière / la saisie à la main (le scan continue)
+const FOUND_PAUSE_MS = 450 // le cadre reste vert un instant avant de se fermer
 
 export const SCAN_NOT_READ = "No pudimos leer el código. Prueba con más luz, o escríbelo a mano."
 export const SCAN_DENIED = "Para escanear, permite el acceso a la cámara en los ajustes de tu navegador. También puedes escribir el código."
@@ -61,18 +64,36 @@ function binarize(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob"))), "image/png"))
 }
 
-async function recognize(blob: Blob): Promise<string | null> {
+type OcrWorker = Awaited<ReturnType<typeof makeWorker>>
+
+async function makeWorker() {
   const { createWorker, PSM } = await import("tesseract.js")
   const base = `${window.location.origin}/ocr`
   const worker = await createWorker("eng", 1, { workerPath: `${base}/worker.min.js`, corePath: base, langPath: base, gzip: true })
-  try {
-    await worker.setParameters({ tessedit_char_whitelist: WHITELIST, tessedit_pageseg_mode: PSM.SPARSE_TEXT })
-    const { data } = await worker.recognize(blob)
-    return extractCode(data.text)
-  } finally {
-    await worker.terminate()
-  }
+  await worker.setParameters({ tessedit_char_whitelist: WHITELIST, tessedit_pageseg_mode: PSM.SPARSE_TEXT })
+  return worker
 }
+
+/** Découpe l'image du viseur. La vidéo est affichée en « cover » : on remonte du cadre (px écran) vers les pixels natifs. */
+function cropFrame(video: HTMLVideoElement, guide: HTMLElement): HTMLCanvasElement {
+  const vr = video.getBoundingClientRect(), gr = guide.getBoundingClientRect()
+  const scale = Math.max(vr.width / video.videoWidth, vr.height / video.videoHeight)
+  const offX = (video.videoWidth * scale - vr.width) / 2
+  const offY = (video.videoHeight * scale - vr.height) / 2
+  const sx = (gr.left - vr.left + offX) / scale, sy = (gr.top - vr.top + offY) / scale
+  const sw = gr.width / scale, sh = gr.height / scale
+  const out = Math.min(MAX_SCALE, Math.max(1, TARGET_WIDTH / sw))
+  const canvas = document.createElement("canvas")
+  canvas.width = Math.round(sw * out)
+  canvas.height = Math.round(sh * out)
+  const ctx = canvas.getContext("2d")!
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = "high"
+  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Props = {
   /** Code lu, sous la forme « VIVAK7M29QXD » (le parent le reformate). */
@@ -82,69 +103,76 @@ type Props = {
 }
 
 // Icône caméra seule (« modèle 1 » de la maquette) : posée dans le champ, sans cadre.
+// Lecture AUTOMATIQUE, comme dans Raoul : le moteur lit en boucle le contenu du
+// rectangle (une lecture dès que la précédente finit) et n'accepte un code que
+// si DEUX lectures identiques se suivent (lib/utils/scanConsensus). Seul le
+// texte qui a exactement la forme d'un code (VIVA + 8 caractères valides) compte ;
+// le reste de ce que voit la caméra est ignoré et remet la série à zéro.
 export function CodigoScanner({ onDetected, onMessage }: Props) {
   const [open, setOpen] = useState(false)
-  const [reading, setReading] = useState(false)
+  const [found, setFound] = useState(false)
+  const [slow, setSlow] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const guideRef = useRef<HTMLDivElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
+  // Les callbacks du parent changent à chaque rendu : on garde les derniers sans relancer la caméra.
+  const cb = useRef({ onDetected, onMessage })
+  cb.current = { onDetected, onMessage }
 
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" } })
-      .then(
-        (stream) => {
-          if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
-          streamRef.current = stream
-          if (videoRef.current) videoRef.current.srcObject = stream
-        },
-        () => { if (!cancelled) { setOpen(false); onMessage(SCAN_DENIED) } },
-      )
+    let stream: MediaStream | null = null
+    let worker: OcrWorker | null = null
+    setFound(false)
+    setSlow(false)
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
+    ;(async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      } catch {
+        if (!cancelled) { setOpen(false); cb.current.onMessage(SCAN_DENIED) }
+        return
+      }
+      if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
+      if (videoRef.current) videoRef.current.srcObject = stream
+      try {
+        worker = await makeWorker()
+        if (cancelled) { void worker.terminate(); worker = null; return }
+        const consensus = createScanConsensus(2)
+        while (!cancelled) {
+          const video = videoRef.current, guide = guideRef.current
+          if (!video || !guide || !video.videoWidth) { await sleep(150); continue }
+          const { data } = await worker.recognize(await binarize(cropFrame(video, guide)))
+          if (cancelled) break
+          const code = consensus.push(extractCode(data.text))
+          if (code) {
+            navigator.vibrate?.(80)
+            setFound(true)
+            await sleep(FOUND_PAUSE_MS) // le cadre passe au vert un instant
+            if (!cancelled) { cb.current.onDetected(code); setOpen(false) }
+            return
+          }
+          await sleep(100)
+        }
+      } catch (e) {
+        if (cancelled) return
+        console.error("Scan OCR", e)
+        setOpen(false)
+        cb.current.onMessage(SCAN_NOT_READ)
+      }
+    })()
     return () => {
       cancelled = true
-      streamRef.current?.getTracks().forEach((t) => t.stop())
-      streamRef.current = null
+      clearTimeout(slowTimer)
+      stream?.getTracks().forEach((t) => t.stop())
+      void worker?.terminate()
     }
-  }, [open, onMessage])
+  }, [open])
 
   function start() {
     onMessage(null)
     if (!navigator.mediaDevices?.getUserMedia) { onMessage(SCAN_UNAVAILABLE); return }
     setOpen(true)
-  }
-
-  async function capture() {
-    const video = videoRef.current, guide = guideRef.current
-    if (!video || !guide || !video.videoWidth || reading) return
-    setReading(true)
-    try {
-      // La vidéo est affichée en « cover » : on remonte du cadre du viseur (px écran) vers les pixels natifs.
-      const vr = video.getBoundingClientRect(), gr = guide.getBoundingClientRect()
-      const scale = Math.max(vr.width / video.videoWidth, vr.height / video.videoHeight)
-      const offX = (video.videoWidth * scale - vr.width) / 2
-      const offY = (video.videoHeight * scale - vr.height) / 2
-      const sx = (gr.left - vr.left + offX) / scale, sy = (gr.top - vr.top + offY) / scale
-      const sw = gr.width / scale, sh = gr.height / scale
-      const out = Math.min(MAX_SCALE, Math.max(1, TARGET_WIDTH / sw))
-      const canvas = document.createElement("canvas")
-      canvas.width = Math.round(sw * out)
-      canvas.height = Math.round(sh * out)
-      const ctx = canvas.getContext("2d")!
-      ctx.imageSmoothingEnabled = true
-      ctx.imageSmoothingQuality = "high"
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
-      const code = await recognize(await binarize(canvas))
-      if (code) onDetected(code)
-      else onMessage(SCAN_NOT_READ)
-    } catch (e) {
-      console.error("Scan OCR", e)
-      onMessage(SCAN_NOT_READ)
-    } finally {
-      setReading(false)
-      setOpen(false)
-    }
   }
 
   return (
@@ -162,14 +190,13 @@ export function CodigoScanner({ onDetected, onMessage }: Props) {
         <div role="dialog" aria-modal="true" aria-label="Escanear código" style={overlay}>
           <div style={view}>
             <video ref={videoRef} autoPlay playsInline muted style={videoStyle} />
-            <p style={hint}>{reading ? "Leyendo el código…" : "Encuadra el código dentro del rectángulo"}</p>
-            <div ref={guideRef} style={guide} />
+            <p style={hint}>
+              {found ? "¡Código leído!" : slow ? "¿Cuesta leerlo? Prueba con más luz o escríbelo a mano." : "Encuadra el código dentro del rectángulo: se lee solo…"}
+            </p>
+            <div ref={guideRef} style={found ? { ...guide, border: "3px solid #4ade80" } : guide} />
           </div>
           <div style={bar}>
-            <button type="button" onClick={() => setOpen(false)} disabled={reading} style={btnGhost}>Cancelar</button>
-            <button type="button" onClick={capture} disabled={reading} style={{ ...btnMain, opacity: reading ? 0.55 : 1 }}>
-              {reading ? "Leyendo…" : "Capturar"}
-            </button>
+            <button type="button" onClick={() => setOpen(false)} style={btnGhost}>Cancelar</button>
           </div>
         </div>,
         document.body,
@@ -238,7 +265,7 @@ const guide: React.CSSProperties = {
 const bar: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
-  justifyContent: "space-between",
+  justifyContent: "center",
   padding: "18px 24px calc(18px + env(safe-area-inset-bottom))",
   background: "#0b1015",
 }
@@ -251,15 +278,4 @@ const btnGhost: React.CSSProperties = {
   fontWeight: 600,
   borderRadius: 14,
   padding: "14px 22px",
-}
-
-const btnMain: React.CSSProperties = {
-  border: "none",
-  background: "#fff",
-  color: "#152F40",
-  fontSize: 16,
-  fontWeight: 600,
-  borderRadius: 14,
-  padding: "14px 22px",
-  minWidth: 130,
 }
