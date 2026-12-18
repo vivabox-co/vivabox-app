@@ -17,8 +17,8 @@ type Props = {
   requirements: BookingRequirements
   value: GuestDetailsDraft
   onChange: (next: GuestDetailsDraft) => void
-  // L'expérience fait choisir un menu par personne.
-  hasMenus?: boolean
+  // À plusieurs, les questions s'adressent au groupe : une seule réponse pour tous.
+  totalPeople: number
   // Un menu végétarien existe : la case « Soy vegetariano » ferait doublon.
   hideVegetarian?: boolean
 }
@@ -164,10 +164,11 @@ function CheckRow({ label, on, onToggle }: { label: string; on: boolean; onToggl
   )
 }
 
-export default function GuestDetailsForm({ requirements: r, value, onChange, hasMenus, hideVegetarian }: Props) {
+export default function GuestDetailsForm({ requirements: r, value, onChange, totalPeople, hideVegetarian }: Props) {
   if (!hasAnyRequirement(r)) return null
 
   const set = (patch: Partial<GuestDetailsDraft>) => onChange({ ...value, ...patch })
+  const group = totalPeople > 1
 
   return (
     <>
@@ -233,7 +234,9 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
             ) : (
               <HeartHandshake size={17} style={sectionTitleIcon} />
             )}
-            {r.body ? "Para tu seguridad" : "Para cuidarte mejor"}
+            {r.body
+              ? group ? "Para su seguridad" : "Para tu seguridad"
+              : group ? "Para cuidarlos mejor" : "Para cuidarte mejor"}
           </h2>
 
           {r.body && (
@@ -265,9 +268,13 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
           {r.medical && (
             <>
               <YesNo
-                label="¿Alguna lesión o condición de salud que debamos saber?"
-                no="No, ninguna"
-                yes="Sí, tengo"
+                label={
+                  group
+                    ? "¿Alguno de ustedes tiene alguna lesión o condición de salud que debamos saber?"
+                    : "¿Alguna lesión o condición de salud que debamos saber?"
+                }
+                no={group ? "No, ninguno" : "No, ninguna"}
+                yes={group ? "Sí" : "Sí, tengo"}
                 value={value.hasMedical}
                 onPick={(has) => set({ hasMedical: has })}
               />
@@ -275,12 +282,12 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
                 <input
                   value={value.medicalDetail}
                   onChange={(e) => set({ medicalDetail: e.target.value })}
-                  placeholder="Cuéntanos cuál (ej. rodilla operada)"
+                  placeholder={group ? "Cuéntanos cuál y quién (ej. Ana, rodilla operada)" : "Cuéntanos cuál (ej. rodilla operada)"}
                   style={{ ...input, marginTop: 12 }}
                 />
               )}
               <p style={helperText}>
-                El lugar lo pide para adaptar la actividad a ti. Solo se comparte con el lugar de tu experiencia.
+                El lugar lo pide para adaptar la actividad a {group ? "ustedes" : "ti"}. Solo se comparte con el lugar de tu experiencia.
               </p>
             </>
           )}
@@ -289,7 +296,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
             <>
               <div style={{ marginTop: 16 }}>
                 <YesNo
-                  label="¿Estás embarazada?"
+                  label={group ? "¿Alguna de ustedes está embarazada?" : "¿Estás embarazada?"}
                   no="No"
                   yes="Sí"
                   value={value.pregnant}
@@ -305,15 +312,19 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
       {r.dietary && (
         <section style={section}>
           <YesNo
-            label="¿Tienes alguna alergia o restricción al comer?"
-            no="No, como de todo"
-            yes="Sí, tengo"
+            label={
+              group
+                ? "¿Alguno de ustedes tiene alguna alergia o restricción al comer?"
+                : "¿Tienes alguna alergia o restricción al comer?"
+            }
+            no={group ? "No, ninguno" : "No, como de todo"}
+            yes={group ? "Sí" : "Sí, tengo"}
             value={value.dietaryHas}
             onPick={(has) =>
               set(
                 has
                   ? { dietaryHas: true, dietary: value.dietary.filter((d) => d !== "ninguna") }
-                  : { dietaryHas: false, dietary: ["ninguna"], dietaryNote: "", dietaryOther: false }
+                  : { dietaryHas: false, dietary: ["ninguna"], dietaryNote: "", dietaryOther: false, dietaryWho: "" }
               )
             }
           />
@@ -324,7 +335,7 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
                 return (
                   <CheckRow
                     key={o.value}
-                    label={o.label}
+                    label={group ? o.label.replace(/^Soy v/, "V") : o.label}
                     on={on}
                     onToggle={() =>
                       set({ dietary: on ? value.dietary.filter((d) => d !== o.value) : [...value.dietary, o.value] })
@@ -346,12 +357,25 @@ export default function GuestDetailsForm({ requirements: r, value, onChange, has
                   style={input}
                 />
               )}
+              {group && (
+                <>
+                  <label style={fieldLabel}>
+                    ¿Para quién? <span style={optionalTag}>(opcional)</span>
+                  </label>
+                  <input
+                    value={value.dietaryWho}
+                    onChange={(e) => set({ dietaryWho: e.target.value })}
+                    aria-label="¿Para quién? (opcional)"
+                    maxLength={100}
+                    placeholder="Ej. solo Ana"
+                    style={input}
+                  />
+                </>
+              )}
             </div>
           )}
           <p style={helperText}>
-            {hasMenus
-              ? "El lugar lo usa para cuidar lo que te sirven. Si es solo para una persona, márcalo en «Otra cosa» y dinos para quién."
-              : "El lugar lo usa para cuidar lo que te sirven. Si son dos personas, se aplica a ambas."}
+            El lugar lo usa para cuidar lo que {group ? "les" : "te"} sirven.
           </p>
         </section>
       )}
