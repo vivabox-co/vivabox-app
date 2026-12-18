@@ -252,6 +252,8 @@ export default function AyudaPage() {
       {showReschedule && booking && (
         <RescheduleModal
           bookingId={booking.id}
+          experienceId={booking.experienceId}
+          category={booking.experienceSnapshot.category}
           onClose={() => setShowReschedule(false)}
           onSuccess={({ date, time }) => {
             setBooking((prev) => (prev ? { ...prev, date, time } : prev))

@@ -9,7 +9,7 @@ import {
   Temperature,
 } from "./types"
 import { parseCSV } from "@/lib/utils/csv"
-import { formatDuration } from "@/lib/format/duration"
+import { formatDuration, parseDurationMinutes } from "@/lib/format/duration"
 
 // ------------------------------
 // SHEET (source du catalogue — remplace l'ancien backend Apps Script,
@@ -116,6 +116,7 @@ function mapRow(row: Record<string, string>): Experience | null {
     city: clean(row.ciudad),
     duration: formatDuration(row.duracion_min) || "",
     durationType: clean(row.tipo_duracion) as DurationType,
+    durationMin: parseDurationMinutes(clean(row.duracion_min)),
     format: (clean(row.formato) as Format) || DEFAULT_FORMAT,
     image: toAssetPath(row.imagen) || "/images/placeholder.jpg",
     gallery: toArray(row.imagenes_adicionales, "|").map(toAssetPath),

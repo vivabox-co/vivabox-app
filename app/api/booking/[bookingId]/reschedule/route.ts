@@ -3,6 +3,7 @@ import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { reportServerError } from "@/lib/services/errorAlert"
+import { buildHorarioSegment, formatExactHour, resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 
 // Distinct de PATCH sur /api/booking/[bookingId] (annulation, réservée à
 // l'équipe via ADMIN_API_KEY) : ici c'est le client lui-même, via sa propre
@@ -25,9 +26,12 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const date = typeof body.date === "string" ? body.date : ""
     const moment = typeof body.moment === "string" ? body.moment : ""
-    const hour = typeof body.hour === "string" ? body.hour : null
+    // Heure exacte, facultative ("" = sans préférence). `moment` n'est plus
+    // envoyé que par une version de l'app restée en cache chez le bénéficiaire.
+    const hour = typeof body.hour === "string" ? body.hour : ""
 
-    if (!date || !MOMENT_LABEL[moment]) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (hour && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hour))
+      || (moment && !MOMENT_LABEL[moment])) {
       return NextResponse.json({ success: false, error: "INVALID_INPUT" }, { status: 400 });
     }
 
@@ -75,10 +79,18 @@ export async function POST(
     const otherSegments = (booking.message || "")
       .split(" · ")
       .filter((seg: string) => seg.trim() && !seg.trim().startsWith("Horario:"))
-    const previousTimeMatch = (booking.message || "").match(/Horario:\s*([^·]+)/)
-    const previousTimeLabel = previousTimeMatch ? previousTimeMatch[1].trim() : null
-    const newTimeLabel = hour ? `${MOMENT_LABEL[moment]} (~${hour})` : MOMENT_LABEL[moment]
-    const horarioSegment = `Horario: ${newTimeLabel}`
+    const previousTimeLabel = resolveSlotDisplay(booking.message, booking.requested_date) || null
+
+    let horario: string
+    let newTimeLabel: string
+    if (moment) {
+      horario = newTimeLabel = hour ? `${MOMENT_LABEL[moment]} (~${hour})` : MOMENT_LABEL[moment]
+    } else {
+      horario = buildHorarioSegment(date, hour)
+      // Affiché à côté de la date dans l'historique : l'heure seule.
+      newTimeLabel = formatExactHour(hour) ?? "Sin hora preferida"
+    }
+    const horarioSegment = `Horario: ${horario}`
     const message = [horarioSegment, ...otherSegments].join(" · ").slice(0, 500)
 
     // Le statut dérivé "searching_alternative" (GET /api/booking/[bookingId])

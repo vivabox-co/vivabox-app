@@ -71,6 +71,7 @@ export type Experience = {
   /* 🔹 MÉTA RAPIDE (cards) */
   duration: string
   durationType?: DurationType
+  durationMin?: number          // pour le calcul des créneaux de réservation
   format: Format
 
   image: string                 // image principale
