@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstName } from "./beneficiaryEmail"
 import { buildReviewEmail } from "./reviewEmail"
 import { sendContentEmail } from "./guardianEmail"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { loadExperiencesForBookings } from "./experienceCatalog"
 import { reviewLinkUrl } from "./reviewLink"
 
 // Email « ¿Cómo te fue? » : dès que l'équipe marque l'expérience terminée
@@ -59,7 +59,7 @@ export async function sendReviewRequests(
 
 async function loadExperienceInfo(): Promise<Map<string, ExperienceInfo>> {
   try {
-    return new Map((await loadPublishedExperiences()).map((e) => [e.id, { title: e.title, image: e.image }]))
+    return new Map((await loadExperiencesForBookings()).map((e) => [e.id, { title: e.title, image: e.image }]))
   } catch (snapshotError) {
     console.error("REVIEW REQUEST EXPERIENCE SNAPSHOT ERROR:", snapshotError)
     return new Map()

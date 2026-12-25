@@ -1,4 +1,5 @@
 import { BookingStatus } from "@/components/ui/BookingTimeline"
+import type { Experience } from "@/lib/data/types"
 import type { Place } from "@/lib/utils/arrivalInfo"
 import type { StoredMenuChoice } from "@/lib/constants/menus"
 import type { LateMenus } from "@/lib/utils/lateMenus"
@@ -58,6 +59,9 @@ export type Booking = {
   menusEditable: boolean
   // Réservation confirmée sans menus, encore à temps de les choisir.
   menusLate: LateMenus | null
+
+  // Fiche complète, même retirée du catalogue public.
+  experience?: Experience | null
 
   experienceSnapshot: {
     id: string

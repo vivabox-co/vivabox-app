@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { GuestDetails } from "@/lib/constants/bookingFields"
 import { firstName, type Content } from "./beneficiaryEmail"
 import { sendContentEmail } from "./guardianEmail"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { loadExperiencesForBookings } from "./experienceCatalog"
 import { companionLinkUrl } from "./companionLink"
 import { formatDateEs } from "@/lib/utils/formatDateEs"
 import { APP_URL } from "@/lib/constants/site"
@@ -107,7 +107,7 @@ export async function sendDocumentReminders(supabase: SupabaseClient): Promise<n
 
   let titles = new Map<string, string>()
   try {
-    titles = new Map((await loadPublishedExperiences()).map((e) => [e.id, e.title]))
+    titles = new Map((await loadExperiencesForBookings()).map((e) => [e.id, e.title]))
   } catch (snapshotError) {
     console.error("DOC REMINDER EXPERIENCE SNAPSHOT ERROR:", snapshotError)
   }

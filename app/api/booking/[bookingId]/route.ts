@@ -12,6 +12,7 @@ import { lateMenus } from "@/lib/utils/lateMenus"
 import { expireStaleGuardianBookings } from "@/lib/services/guardian"
 import { raiseAlert } from "@/lib/services/securityAlert"
 import { buildPlace } from "@/lib/utils/arrivalInfo"
+import { findBookedExperience } from "@/lib/services/experienceCatalog"
 import { loadExperienceAddress } from "@/lib/services/experienceAddress"
 import { safeEqualSecret } from "@/lib/utils/secretCompare"
 import { reportServerError } from "@/lib/services/errorAlert"
@@ -104,12 +105,12 @@ export async function GET(
     }
     let hasMenus = false
 
+    // Fiche complète, renvoyée aussi à l'écran : une expérience retirée du
+    // catalogue n'est plus dans la liste publique que celui-ci charge.
+    let bookedExperience: Experience | null = null
     try {
-      const experiencesUrl = new URL("/api/experiencias", req.url)
-      const experiencesRes = await fetch(experiencesUrl, { cache: "no-store" })
-      const experiencesData = await experiencesRes.json()
-      const experiences: Experience[] = experiencesData?.data ?? []
-      const match = experiences.find((e) => e.id === booking.experience_code)
+      const match = await findBookedExperience(booking.experience_code)
+      bookedExperience = match ?? null
       if (match) {
         hasMenus = !!match.menus?.length
         experienceSnapshot = {
@@ -282,6 +283,7 @@ export async function GET(
           changedAt: r.changed_at,
         })),
         experienceSnapshot,
+        experience: bookedExperience,
         // Seuls les menus sortent de guest_details : jamais les documents ni la santé.
         menus: (booking.guest_details as GuestDetails | null)?.menus ?? null,
         menusEditable: MENU_EDITABLE_STATUSES.includes(booking.status),
