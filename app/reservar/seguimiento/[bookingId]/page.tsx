@@ -289,7 +289,7 @@ export default function SeguimientoPage() {
   useEffect(() => {
     if (!booking?.experienceId) return
     fetchExperiences().then(list => {
-      const found = list.find(e => e.id === booking.experienceId)
+      const found = list.find(e => e.id === booking.experienceId) ?? booking.experience
       if (found) setRealExperience(found)
     })
   }, [booking])

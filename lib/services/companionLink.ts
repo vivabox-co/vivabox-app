@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { parseCompanionInput, type GuestDetails } from "@/lib/constants/bookingFields"
 import { safeEqualSecret } from "@/lib/utils/secretCompare"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { findBookedExperience } from "./experienceCatalog"
 import { APP_URL } from "@/lib/constants/site"
 
 // Lien « completa tu documento » envoyé au bénéficiaire (rappel J-1) pour qu'il
@@ -91,7 +91,7 @@ export async function lookupCompanionToken(supabase: SupabaseClient, token: stri
 
   let experienceTitle = booking.experience_code
   try {
-    const match = (await loadPublishedExperiences()).find((e) => e.id === booking.experience_code)
+    const match = await findBookedExperience(booking.experience_code)
     if (match) experienceTitle = match.title
   } catch (snapshotError) {
     console.error("COMPANION LOOKUP EXPERIENCE ERROR:", snapshotError)

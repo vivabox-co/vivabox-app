@@ -3,7 +3,7 @@ import { getSupabase } from "@/lib/services/supabase"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
 import { lookupReviewToken } from "@/lib/services/reviewLink"
 import { submitReview, REVIEW_COLUMNS } from "@/lib/services/reviewSubmit"
-import { loadPublishedExperiences } from "@/lib/services/experienceCatalog"
+import { findBookedExperience } from "@/lib/services/experienceCatalog"
 import { firstName } from "@/lib/services/beneficiaryEmail"
 import { reportServerError } from "@/lib/services/errorAlert"
 
@@ -44,8 +44,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
 
     let experienceTitle = ""
     try {
-      const experiences = await loadPublishedExperiences()
-      experienceTitle = experiences.find((e) => e.id === booking.experience_code)?.title ?? ""
+      experienceTitle = (await findBookedExperience(booking.experience_code))?.title ?? ""
     } catch (snapshotError) {
       console.error("REVIEW LINK EXPERIENCE ERROR:", snapshotError)
     }

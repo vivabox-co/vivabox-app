@@ -86,7 +86,7 @@ export default function ExperienciaPage() {
     if (!booking?.experienceId) return
 
     fetchExperiences().then((list) => {
-      const found = list.find((e) => e.id === booking.experienceId)
+      const found = list.find((e) => e.id === booking.experienceId) ?? booking.experience
       if (found) setExperience(found)
     })
   }, [booking])

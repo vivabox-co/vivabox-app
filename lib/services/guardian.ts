@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { generateSessionToken, hashSessionToken } from "@/lib/utils/sessionToken"
 import { GUARDIAN_LINK_HOURS, GUARDIAN_RESEND_COOLDOWN_MINUTES, type GuardianStatus } from "@/lib/constants/guardian"
 import { sendGuardianDecisionEmail } from "./guardianEmail"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { loadExperiencesForBookings } from "./experienceCatalog"
 
 // Cycle de confirmation de l'adulte responsable pour une réservation de
 // bénéficiaire mineur :
@@ -94,7 +94,7 @@ export async function lookupGuardianToken(supabase: SupabaseClient, token: strin
 
   let experienceTitle = booking.experience_code as string
   try {
-    const experiences = await loadPublishedExperiences()
+    const experiences = await loadExperiencesForBookings()
     const match = experiences.find((e) => e.id === booking.experience_code)
     if (match) experienceTitle = match.title
   } catch (snapshotError) {

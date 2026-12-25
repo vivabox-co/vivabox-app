@@ -21,7 +21,7 @@ const state = vi.hoisted(() => ({
 const sendMock = vi.hoisted(() => vi.fn(async (arg: unknown) => arg !== null))
 vi.mock("./guardianEmail", () => ({ sendContentEmail: sendMock }))
 vi.mock("./experienceCatalog", () => ({
-  loadPublishedExperiences: async () => [{ id: "BIE-1", title: "Spa", image: "/image/inconnue.webp" }],
+  loadExperiencesForBookings: async () => [{ id: "BIE-1", title: "Spa", image: "/image/inconnue.webp" }],
 }))
 
 function makeDb() {

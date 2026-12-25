@@ -9,7 +9,7 @@ import {
   proposedDatesList,
   type Content,
 } from "./beneficiaryEmail"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { loadExperiencesForBookings } from "./experienceCatalog"
 import { APP_URL } from "@/lib/constants/site"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
 import { maskCode } from "@/lib/utils/maskCode"
@@ -113,7 +113,7 @@ async function loadContext(supabase: SupabaseClient, bookingId: string) {
 
   let experienceTitle = booking.experience_code
   try {
-    const experiences = await loadPublishedExperiences()
+    const experiences = await loadExperiencesForBookings()
     const match = experiences.find((e) => e.id === booking.experience_code)
     if (match) experienceTitle = match.title
   } catch (snapshotError) {

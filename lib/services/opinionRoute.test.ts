@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/services/reviewAlertEmail", () => ({ sendReviewAlertEmail: vi.fn(async () => true) }))
 vi.mock("@/lib/services/experienceCatalog", () => ({
-  loadPublishedExperiences: async () => [{ id: "BIE-1", title: "Spa" }],
+  findBookedExperience: async () => ({ id: "BIE-1", title: "Spa" }),
 }))
 vi.mock("@/lib/utils/rateLimit", () => ({
   checkRateLimit: async () => true,

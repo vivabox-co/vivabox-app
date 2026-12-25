@@ -8,7 +8,7 @@ import { formatApproxHour } from "@/lib/utils/formatApproxHour"
 import { formatDateEs } from "@/lib/utils/formatDateEs"
 import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { findBookedExperience } from "./experienceCatalog"
 import { maskCode } from "@/lib/utils/maskCode"
 import { arrivalSections, buildPlace, type InfoSection, type Place } from "@/lib/utils/arrivalInfo"
 import { buildCalendarLink } from "@/lib/utils/calendarLink"
@@ -423,8 +423,7 @@ export async function sendBeneficiaryBookingEmail(
       firstName: firstName(activationCode.beneficiary_name || ""),
     }
     try {
-      const experiences = await loadPublishedExperiences()
-      const match = experiences.find((e) => e.id === booking.experience_code)
+      const match = await findBookedExperience(booking.experience_code)
       if (match) {
         experienceTitle = match.title
         providerName = match.providerName

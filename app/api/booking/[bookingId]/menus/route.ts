@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { checkRateLimit, getClientIp } from "@/lib/utils/rateLimit"
-import { loadPublishedExperiences } from "@/lib/services/experienceCatalog"
+import { findBookedExperience } from "@/lib/services/experienceCatalog"
 import { MENU_EDITABLE_STATUSES, parseMenuChoices, withMenuSummary } from "@/lib/constants/menus"
 import type { GuestDetails } from "@/lib/constants/bookingFields"
 import { reportServerError } from "@/lib/services/errorAlert"
@@ -62,7 +62,7 @@ export async function POST(
     }
 
     const details = booking.guest_details as GuestDetails | null
-    const experience = (await loadPublishedExperiences()).find((e) => e.id === booking.experience_code)
+    const experience = await findBookedExperience(booking.experience_code)
     const late = lateMenus(booking, !!experience?.menus?.length)
 
     if (!late && !MENU_EDITABLE_STATUSES.includes(booking.status)) {

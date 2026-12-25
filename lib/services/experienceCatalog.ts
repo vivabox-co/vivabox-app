@@ -2,7 +2,7 @@
 // via catalog.ts), repli sur le CSV publié du Sheet tant qu'il n'est pas coupé.
 // Serveur uniquement (clé service_role) — ne pas importer depuis un composant client.
 import { experiencesFromRows, fetchExperiencesFromSheet } from "@/lib/data/fetchExperiences"
-import { fetchCatalogRows } from "./catalog"
+import { fetchCatalogRows, toCatalogRow, PUBLISHED_ESTADO } from "./catalog"
 import { getSupabase } from "./supabase"
 import type { Experience } from "@/lib/data/types"
 import { parseMenuCatalog } from "@/lib/constants/menus"
@@ -38,4 +38,31 @@ export async function loadPublishedExperiences(): Promise<Experience[]> {
     console.warn("[catalog] Supabase indisponible, repli sur le CSV publié :", error)
   }
   return fetchExperiencesFromSheet()
+}
+
+// Fiches pour les réservations existantes. Une expérience retirée du catalogue
+// (estado différent de « listo para publicar ») ne se réserve plus, mais les
+// réservations déjà prises gardent titre, photo, adresse et menus.
+// Ne pas utiliser pour lister le catalogue ni pour créer une réservation.
+export async function loadExperiencesForBookings(): Promise<Experience[]> {
+  const published = await loadPublishedExperiences()
+  try {
+    const { data, error } = await getSupabase()
+      .from("experiences")
+      .select("*, providers(name, phone, instagram)")
+      .or(`estado.is.null,estado.neq."${PUBLISHED_ESTADO}"`)
+    if (error) throw new Error(error.message)
+    // toCatalogRow ne garde que les colonnes publiques.
+    const rows = (data ?? []).map((r) => ({ ...toCatalogRow(r, "public"), estado: PUBLISHED_ESTADO }))
+    const known = new Set(published.map((e) => e.id))
+    const retired = experiencesFromRows(rows).filter((e) => !known.has(e.id))
+    return [...published, ...(await withMenus(retired))]
+  } catch (error) {
+    console.warn("[catalog] fiches retirées indisponibles :", error)
+    return published
+  }
+}
+
+export async function findBookedExperience(code: string): Promise<Experience | undefined> {
+  return (await loadExperiencesForBookings()).find((e) => e.id === code)
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { firstName } from "./beneficiaryEmail"
-import { loadPublishedExperiences } from "./experienceCatalog"
+import { loadExperiencesForBookings } from "./experienceCatalog"
 import { reviewLinkUrl } from "./reviewLink"
 import { shiftDate, todayBogota } from "./reviewRequest"
 
@@ -85,7 +85,7 @@ export async function listReviewFollowups(supabase: SupabaseClient, now = new Da
 
   let titles = new Map<string, string>()
   try {
-    titles = new Map((await loadPublishedExperiences()).map((e) => [e.id, e.title]))
+    titles = new Map((await loadExperiencesForBookings()).map((e) => [e.id, e.title]))
   } catch (snapshotError) {
     console.error("REVIEW FOLLOWUPS EXPERIENCE SNAPSHOT ERROR:", snapshotError)
   }
