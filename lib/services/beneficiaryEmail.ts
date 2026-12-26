@@ -1,11 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { isOnlinePaymentAvailable } from "@/lib/services/wompi"
 import { escapeHtml, getResend } from "./email"
 import { APP_URL } from "@/lib/constants/site"
 import { whatsappLink } from "@/lib/constants/whatsapp"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { formatApproxHour } from "@/lib/utils/formatApproxHour"
 import { formatDateEs } from "@/lib/utils/formatDateEs"
+import { formatDeadline } from "@/lib/utils/formatDeadline"
+import { formatPrice } from "@/lib/utils/formatPrice"
 import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import { isValidEmail } from "@/lib/utils/isValidEmail"
 import { findBookedExperience } from "./experienceCatalog"
@@ -258,6 +259,8 @@ export type ArrivalExtras = {
   includes?: string[]
   requirements?: string[]
   importantToKnow?: string[]
+  // Supplément à payer (personnes en plus) : lien, montant et date limite.
+  payment?: { url: string; amount: number; dueAt: string } | null
 }
 
 export function buildContent(
@@ -298,6 +301,7 @@ export function buildContent(
     ]
 
     const needsExtraPayment = (booking.extra_people ?? 0) > 0 && booking.extra_payment_status === "pending"
+    const payment = extras?.payment
 
     const place = extras ? buildPlace(providerName, extras.address, experienceTitle) : null
     // Sans heure connue, le lien inventerait un rendez-vous à 9 h : pas de bouton.
@@ -315,13 +319,13 @@ export function buildContent(
       paragraphs: [
         `${providerName || "El lugar"} confirmó tu reserva para "${experienceTitle}".`,
         needsExtraPayment
-          ? isOnlinePaymentAvailable()
-            ? "Como agregaste personas extra al cupo incluido, falta completar el pago del complemento para dejar todo listo."
+          ? payment
+            ? `Como agregaste personas extra, falta el pago de $${formatPrice(payment.amount)}. Complétalo antes del ${formatDeadline(payment.dueAt)} para asegurar su cupo.`
             : "Como agregaste personas extra al cupo incluido, te contactaremos para el pago del complemento."
           : "No tienes que hacer nada más — solo preséntate en la fecha confirmada.",
       ],
       rows,
-      cta: { label: needsExtraPayment && isOnlinePaymentAvailable() ? "Completar pago" : "Ver detalles", url: trackingUrl },
+      cta: needsExtraPayment && payment ? { label: "Completar pago", url: payment.url } : { label: "Ver detalles", url: trackingUrl },
     }
   }
 
@@ -434,6 +438,22 @@ export async function sendBeneficiaryBookingEmail(
       }
     } catch (snapshotError) {
       console.error("BENEFICIARY EMAIL EXPERIENCE SNAPSHOT ERROR:", snapshotError)
+    }
+
+    // Import différé : extraPayment.ts utilise déjà ce fichier. Un échec ne bloque
+    // pas la confirmation, l'e-mail annonce alors que l'équipe prendra contact.
+    if (kind === "confirmed" && (booking.extra_people ?? 0) > 0) {
+      try {
+        const { extraPaymentUrl, syncExtraPayment } = await import("./extraPayment")
+        const request = await syncExtraPayment(supabase, bookingId, !resendNonce)
+        const url = extraPaymentUrl(bookingId)
+        if (request?.status === "pending" && url) {
+          extras.payment = { url, amount: request.amount, dueAt: request.due_at }
+          booking.extra_payment_status = "pending"
+        }
+      } catch (paymentError) {
+        console.error("BENEFICIARY EMAIL EXTRA PAYMENT ERROR:", paymentError)
+      }
     }
 
     // Sans fiche catalogue, impossible de savoir si c'est à domicile : pas d'adresse.

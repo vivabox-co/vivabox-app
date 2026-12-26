@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { normalizeCode } from "./normalizeCode"
 import { extractCode } from "./extractCode"
 import { isValidEmail } from "./isValidEmail"
-import { buildSurplusReference } from "./bookingSurplusReference"
 
 describe("normalizeCode", () => {
   it("ignore casse, espaces et tirets", () => {
@@ -30,12 +29,5 @@ describe("isValidEmail", () => {
     expect(isValidEmail("a@b.co")).toBe(true)
     expect(isValidEmail("a@b")).toBe(false)
     expect(isValidEmail("a b@c.co")).toBe(false)
-  })
-})
-
-// Le webhook Wompi du site vitrine route sur ce préfixe : ne pas le changer sans lui.
-describe("paiement du supplément", () => {
-  it("garde le préfixe de référence attendu par le webhook", () => {
-    expect(buildSurplusReference("abc-123")).toBe("booking-surplus-abc-123")
   })
 })

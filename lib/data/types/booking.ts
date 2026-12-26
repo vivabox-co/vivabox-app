@@ -84,5 +84,5 @@ export type Booking = {
   extraPaymentStatus: "not_required" | "pending" | "paid"
   // false mientras el pago en línea no esté configurado: en vez del botón se
   // avisa que el equipo se pondrá en contacto.
-  extraPaymentOnline: boolean
+  extraPaymentUrl: string | null
 }

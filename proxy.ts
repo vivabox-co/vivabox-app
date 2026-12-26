@@ -83,6 +83,10 @@ const publicRoutes = [
   // app/opinion/[token]) : le jeton signé du lien est l'autorisation.
   '/opinion/',
   '/api/opinion/',
+  // Paiement des personnes en plus (lien reçu par email / WhatsApp, voir
+  // app/pago-extra/[token]) : la personne qui paie n'a pas forcément de session.
+  '/pago-extra/',
+  '/api/extra-payment/',
   // Écran affiché quand la vérification de session échoue pour une raison
   // technique (voir resolveSessionContext ci-dessous) — doit rester
   // atteignable sans repasser par la validation qui vient d'échouer.
@@ -214,6 +218,7 @@ export async function proxy(request: NextRequest) {
     !pathname.startsWith('/adulto/') &&
     !pathname.startsWith('/acompanante/') &&
     !pathname.startsWith('/opinion/') &&
+    !pathname.startsWith('/pago-extra/') &&
     pathname !== DESKTOP_GATE_ROUTE
   ) {
     const gate = desktopGate(request);

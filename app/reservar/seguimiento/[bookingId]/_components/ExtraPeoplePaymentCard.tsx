@@ -1,44 +1,22 @@
 "use client"
 
-import { Lock, Loader2 } from "lucide-react"
+import { Lock } from "lucide-react"
 import { formatPrice } from "@/lib/utils/formatPrice"
-import { paymentCard, paymentCardHeader, paymentCardLabel, paymentPaidBadge, paymentCardText, paymentCardBtn, paymentCardError } from "./styles"
+import { paymentCard, paymentCardHeader, paymentCardLabel, paymentPaidBadge, paymentCardText, paymentCardBtn } from "./styles"
 
-declare global {
-  interface Window {
-    WidgetCheckout?: new (config: {
-      currency: string
-      amountInCents: number
-      reference: string
-      publicKey: string
-      redirectUrl: string
-      signature: { integrity: string }
-    }) => { open: (callback: (result: { transaction?: { id: string } }) => void) => void }
-  }
-}
-
-// Carte de paiement du supplément "personas extra" — affichée uniquement une
-// fois la reserva confirmada (jamais avant, voir décision produit) et tant
-// que le supplément n'est pas encore payé. Widget Wompi identique à celui du
-// site vitrine (repo séparé, voir Web Site\vivabox\...\checkout\[slug]\pago\page.tsx).
+// Supplément "personas extra", affiché seulement une fois la réservation
+// confirmée. Le paiement lui-même se fait sur /pago-extra/<jeton> (Bre-B ou
+// Wompi), la page que reçoivent aussi l'e-mail et le message WhatsApp.
 export function ExtraPeoplePaymentCard({
   extraPeople,
   extraAmount,
   paid,
-  onlinePayment,
-  widgetReady,
-  loading,
-  error,
-  onPay,
+  payUrl,
 }: {
   extraPeople: number
   extraAmount: number
   paid: boolean
-  onlinePayment: boolean
-  widgetReady: boolean
-  loading: boolean
-  error: string | null
-  onPay: () => void
+  payUrl: string | null
 }) {
   return (
     <div style={paymentCard}>
@@ -50,35 +28,20 @@ export function ExtraPeoplePaymentCard({
       </div>
 
       {paid ? (
-        <p style={paymentCardText}>Ya pagaste el suplemento de ${formatPrice(extraAmount)}. Todo listo.</p>
-      ) : !onlinePayment ? (
-        <p style={paymentCardText}>
-          Te contactaremos para el pago de ${formatPrice(extraAmount)} de las personas extra.
-        </p>
+        <p style={{ ...paymentCardText, margin: 0 }}>Ya pagaste el suplemento de ${formatPrice(extraAmount)}. Todo listo.</p>
       ) : (
         <>
           <p style={paymentCardText}>
-            Falta pagar ${formatPrice(extraAmount)} para confirmar el cupo de las personas extra.
+            {payUrl
+              ? "Completa el pago de las personas extra por Bre-B, tarjeta, Nequi o PSE. Si ya pagaste, aquí ves el estado."
+              : `Te contactaremos para el pago de $${formatPrice(extraAmount)} de las personas extra.`}
           </p>
-          <button
-            onClick={onPay}
-            disabled={loading || !widgetReady}
-            className="vb-btn-primary"
-            style={{ ...paymentCardBtn, opacity: loading || !widgetReady ? 0.6 : 1 }}
-          >
-            {loading ? (
-              <>
-                Procesando...
-                <Loader2 size={16} strokeWidth={2} className="animate-spin" />
-              </>
-            ) : (
-              <>
-                Pagar ${formatPrice(extraAmount)}
-                <Lock size={16} strokeWidth={2} />
-              </>
-            )}
-          </button>
-          {error && <p style={paymentCardError}>{error}</p>}
+          {payUrl && (
+            <a href={payUrl} className="vb-btn-primary" style={{ ...paymentCardBtn, textDecoration: "none", boxSizing: "border-box" }}>
+              Ir al pago
+              <Lock size={16} strokeWidth={2} />
+            </a>
+          )}
         </>
       )}
     </div>

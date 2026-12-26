@@ -25,7 +25,7 @@ export default function DesktopGate({ enabled }: { enabled: boolean }) {
     // utilisable sur ordinateur — voir middleware.ts. Idem /opinion/<token>
     // (avis ouvert depuis un email lu sur PC), et /r/<id> (lien cadeau, qui
     // affiche lui-même un QR à scanner sur ordinateur).
-    if (!enabled || pathname === BLOCK_ROUTE || pathname.startsWith("/adulto/") || pathname.startsWith("/opinion/") || pathname.startsWith("/r/") || hasBypassCookie()) return
+    if (!enabled || pathname === BLOCK_ROUTE || pathname.startsWith("/adulto/") || pathname.startsWith("/opinion/") || pathname.startsWith("/pago-extra/") || pathname.startsWith("/r/") || hasBypassCookie()) return
 
     const isDesktopLike =
       window.matchMedia("(pointer: fine)").matches && window.innerWidth > 900

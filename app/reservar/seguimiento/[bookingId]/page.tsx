@@ -1,9 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { useRouter, useParams, useSearchParams } from "next/navigation"
+import { useRouter, useParams } from "next/navigation"
 import Link from "next/link"
-import Script from "next/script"
 import { ChevronRight } from "lucide-react"
 import BookingTimeline, { BookingStatus } from "@/components/ui/BookingTimeline"
 import DynamicStatusBlock, { StatusAction } from "@/components/ui/DynamicStatusBlock"
@@ -89,14 +88,8 @@ export default function SeguimientoPage() {
   // /ayuda puis revienne, ça s'active au même instant dans tous les cas.
   const [progressReveal, setProgressReveal] = useState(false)
 
-  // Paiement du supplément "personas extra" — voir ExtraPeoplePaymentCard.
-  const [widgetReady, setWidgetReady] = useState(false)
-  const [payLoading, setPayLoading] = useState(false)
-  const [payError, setPayError] = useState<string | null>(null)
-
   const { setActiveExperience, setHideNav } = useUI()
   const router = useRouter()
-  const searchParams = useSearchParams()
 
   // Masquer/monther la navigation (inchangé)
   useEffect(() => {
@@ -152,91 +145,6 @@ export default function SeguimientoPage() {
   useEffect(() => {
     fetchBooking().finally(() => setLoading(false))
   }, [fetchBooking])
-
-  // Confirmation du paiement Wompi — appelée soit depuis le callback
-  // synchrone du widget (carte, pas de redirection), soit depuis l'effet
-  // ci-dessous qui lit ?id=... posé par Wompi lui-même au retour d'un
-  // paiement PSE/Nequi (redirectUrl, voir POST .../pay). Le webhook côté
-  // site vitrine reste la source de vérité ; cet appel ne fait que
-  // rafraîchir l'écran plus vite, voir /api/booking/[bookingId]/verify-payment.
-  const verifyPayment = useCallback((transactionId: string) => {
-    setPayLoading(true)
-    setPayError(null)
-    return fetch(`/api/booking/${bookingId}/verify-payment`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transactionId }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.status === "declined") {
-          setPayError("No pudimos procesar tu pago. Puedes intentarlo de nuevo.")
-        }
-        if (data.success) return fetchBooking()
-        reportError("Vérification du paiement", data.error, { bookingId })
-      })
-      .catch((err) => {
-        console.error("Error verifying payment:", err)
-        reportError("Vérification du paiement", "NETWORK_ERROR", { bookingId, detail: err })
-        setPayError("No pudimos confirmar tu pago. Puedes intentarlo de nuevo.")
-      })
-      .finally(() => setPayLoading(false))
-  }, [bookingId, fetchBooking])
-
-  // Retour d'un paiement Wompi via redirection (PSE/Nequi) : Wompi ajoute
-  // lui-même ?id=<transactionId> à la redirectUrl qu'on lui a passée (voir
-  // POST .../pay) — jamais posé par cette app pour le flux carte synchrone
-  // (voir handlePaySurplus, qui appelle verifyPayment directement).
-  useEffect(() => {
-    const txId = searchParams.get("id")
-    if (txId) verifyPayment(txId)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  async function handlePaySurplus() {
-    if (payLoading || !widgetReady || !window.WidgetCheckout) return
-
-    setPayLoading(true)
-    setPayError(null)
-
-    try {
-      const res = await fetch(`/api/booking/${bookingId}/pay`, { method: "POST" })
-      const data = await res.json()
-
-      if (!data.success) {
-        reportError("Paiement du supplément", data.error, { bookingId })
-        setPayError("No pudimos iniciar el pago. Intenta de nuevo o contáctanos.")
-        setPayLoading(false)
-        return
-      }
-
-      const { publicKey, currency, amountInCents, reference, signature, redirectUrl } = data.wompi
-
-      const checkout = new window.WidgetCheckout({
-        currency,
-        amountInCents,
-        reference,
-        publicKey,
-        redirectUrl,
-        signature: { integrity: signature },
-      })
-
-      checkout.open((result) => {
-        // Widget fermé sans compléter (carte abandonnée, etc.) — on reste
-        // sur cette page, extra_payment_status reste "pending".
-        if (!result?.transaction) {
-          setPayLoading(false)
-          return
-        }
-        verifyPayment(result.transaction.id)
-      })
-    } catch (err) {
-      console.error("Error starting payment:", err)
-      reportError("Paiement du supplément", "NETWORK_ERROR", { bookingId, detail: err })
-      setPayError("Error de conexión. Intenta de nuevo.")
-      setPayLoading(false)
-    }
-  }
 
   useEffect(() => {
     if (booking?.status !== "alternative_proposed") setShowRejectOptions(false)
@@ -520,11 +428,6 @@ export default function SeguimientoPage() {
 
   return (
     <div style={{ background: "#FAF8F5", minHeight: "100vh" }}>
-      <Script
-        src="https://checkout.wompi.co/widget.js"
-        strategy="afterInteractive"
-        onLoad={() => setWidgetReady(true)}
-      />
       <BrandRibbon />
       <div style={{ padding: "16px 16px 120px" }}>
         <h1 style={{ marginTop: 0, marginBottom: 4, fontSize: 24, fontWeight: 600 }}>
@@ -568,11 +471,7 @@ export default function SeguimientoPage() {
           extraPeople={booking.extraPeople}
           extraAmount={booking.extraAmount}
           paid={booking.extraPaymentStatus === "paid"}
-          onlinePayment={booking.extraPaymentOnline}
-          widgetReady={widgetReady}
-          loading={payLoading}
-          error={payError}
-          onPay={handlePaySurplus}
+          payUrl={booking.extraPaymentUrl}
         />
       )}
 
