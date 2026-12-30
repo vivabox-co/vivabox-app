@@ -33,7 +33,7 @@ Textes acceptés par Gautier le 30 décembre 2026. Les règles « si une donnée
 
 | Étape | Quand | Texte |
 |---|---|---|
-| Premier message | La personne envoie le message du bouton : « Hola. Quiero recibir por WhatsApp los avisos de mi reserva: {experiencia}. » | Hola {nombre}. Hablas con Franko de Vivabox. Por aquí te aviso apenas el lugar confirme tu {experiencia}. Si prefieres solo correo responde NO. |
+| Premier message | La personne envoie le message du bouton : « Hola. Quiero recibir por WhatsApp los avisos de mi reserva: {experiencia}. Referencia XXXXXXXX. » (8 premiers caractères de l'id de la réservation) | Hola {nombre}. Hablas con Franko de Vivabox. Por aquí te aviso apenas el lugar confirme tu {experiencia}. Si prefieres solo correo responde NO. |
 | Elle répond NO | Aussitôt | Listo {nombre}. No te escribimos más por aquí. Te avisamos por correo. |
 | Confirmation | Réservation confirmée | Hola {nombre}. Tu {experiencia} quedó confirmada.<br><br>{dia} {hora}<br>{lugar}<br><br>Todos los detalles están en tu correo y en la app. |
 | Autre date | Date proposée par le lieu | Hola {nombre}. El lugar no puede en tus fechas pero te propone el {dia} a las {hora}. Te sirve?<br><br>Responde aquí: {link} |
