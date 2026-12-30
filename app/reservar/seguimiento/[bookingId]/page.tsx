@@ -16,6 +16,7 @@ import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 import { getWhatsAppLink } from "@/lib/constants/contact"
 import { Booking } from "@/lib/data/types/booking"
 import { Experience } from "@/lib/data/types"
+import { WhatsAppAvisos } from "@/components/reservar/WhatsAppAvisos"
 import { ArrivalInfo } from "./_components/ArrivalInfo"
 import { ExtraPeoplePaymentCard } from "./_components/ExtraPeoplePaymentCard"
 import { GuardianPendingCard } from "./_components/GuardianPendingCard"
@@ -533,6 +534,11 @@ export default function SeguimientoPage() {
           )}
         </div>
       )}
+
+      {booking.guardianStatus === "not_required" &&
+        (status === "requested" || status === "waiting_provider" || status === "searching_alternative") && (
+          <WhatsAppAvisos bookingId={bookingId} experienceTitle={exp.title} />
+        )}
 
       {status === "confirmed" && (
         <ArrivalInfo place={booking.place ?? null} firstName={booking.beneficiaryFirstName ?? ""} experience={realExperience} />

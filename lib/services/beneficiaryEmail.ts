@@ -223,7 +223,7 @@ export async function sendWelcomeEmail({ name, email, code }: WelcomeParams): Pr
 
 // ============ Emails 2 à 5 : cycle de vie de la réservation ============
 
-export type BookingEmailKind = "booking_received" | "confirmed" | "alternative_proposed" | "dates_unavailable"
+export type BookingEmailKind = "booking_received" | "confirmed" | "alternative_proposed" | "dates_unavailable" | "booking_cancelled"
 
 export type BookingRow = {
   id: string
@@ -248,7 +248,9 @@ export type BookingRow = {
 function matchesKind(kind: BookingEmailKind, status: string): boolean {
   if (kind === "confirmed") return status === "confirmed"
   if (kind === "alternative_proposed") return status === "alternative_proposed"
-  if (kind === "dates_unavailable") return status === "cancelled" || status === "cancelled_seen"
+  // La base ne garde pas la trace d'une confirmation passée : seul l'appelant
+  // sait si l'annulation touche une demande ou une réservation déjà confirmée.
+  if (kind === "dates_unavailable" || kind === "booking_cancelled") return status === "cancelled" || status === "cancelled_seen"
   return true // booking_received : n'importe quel statut juste après création
 }
 
@@ -350,6 +352,25 @@ export function buildContent(
     }
   }
 
+  if (kind === "booking_cancelled") {
+    return {
+      subject: `Tu reserva se canceló — ${experienceTitle}`,
+      title: "Tu reserva se canceló",
+      paragraphs: [
+        `Tu reserva para "${experienceTitle}" se canceló. Lo sentimos mucho.`,
+        ...(booking.extra_payment_status === "paid"
+          ? ["Ya habías pagado personas extra. Te escribimos para resolver ese pago."]
+          : []),
+        "Tu código sigue activo. Puedes elegir otra fecha u otra experiencia cuando quieras.",
+      ],
+      rows: [
+        ["Experiencia", experienceTitle],
+        ...(booking.requested_date ? ([["Fecha cancelada", formatDateEs(booking.requested_date)]] as [string, string][]) : []),
+      ],
+      cta: { label: "Elegir otra experiencia", url: `${APP_URL}/mapa` },
+    }
+  }
+
   // dates_unavailable
   return {
     subject: `No conseguimos disponibilidad — ${experienceTitle}`,
@@ -365,9 +386,10 @@ export function buildContent(
 
 // Appelé (a) en ligne depuis POST /api/booking pour "booking_received", et
 // (b) depuis POST /api/internal/booking-notify (appelé par
-// vivabox-operativo server-à-serveur) pour "confirmed"/"alternative_proposed"
-// /"dates_unavailable", puisque ces trois transitions ont lieu dans cet
-// autre repo. Relit toujours la réservation depuis la base plutôt que de
+// vivabox-operativo et Raoul server-à-serveur) pour "confirmed"/
+// "alternative_proposed"/"dates_unavailable"/"booking_cancelled", puisque ces
+// transitions ont lieu dans ces autres repos, et (c) depuis
+// respond-alternative pour "confirmed", quand la date proposée est acceptée. Relit toujours la réservation depuis la base plutôt que de
 // faire confiance aux données de l'appelant — même logique que
 // sendBuyerEmail() côté site vitrine.
 //

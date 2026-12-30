@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Check } from "lucide-react"
 import { Suspense, useEffect, useState } from "react"
 import { useUI } from "@/components/ui/UIContext"
+import { WhatsAppAvisos } from "@/components/reservar/WhatsAppAvisos"
 
 function ConfirmacionContent() {
   const router = useRouter()
@@ -12,6 +13,9 @@ function ConfirmacionContent() {
   const bookingId = searchParams.get("bookingId")
   const [bookedImage, setBookedImage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  // Titre de l'expérience, connu seulement si la demande n'attend aucun adulte :
+  // les avis WhatsApp ne sont pas proposés à un mineur.
+  const [avisosTitle, setAvisosTitle] = useState<string | null>(null)
 
   useEffect(() => {
     setHideNav(true)
@@ -41,6 +45,9 @@ function ConfirmacionContent() {
       .then(data => {
         if (data.success && data.data?.experienceSnapshot?.image) {
           setBookedImage(data.data.experienceSnapshot.image)
+        }
+        if (data.success && data.data?.guardianStatus === "not_required") {
+          setAvisosTitle(data.data.experienceSnapshot?.title ?? "")
         }
       })
       .catch(() => {})
@@ -92,6 +99,8 @@ function ConfirmacionContent() {
               "Ver seguimiento"
             )}
           </button>
+
+          {avisosTitle !== null && <WhatsAppAvisos bookingId={bookingId} experienceTitle={avisosTitle} />}
         </div>
       </div>
     </div>

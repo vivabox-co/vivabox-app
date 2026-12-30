@@ -20,6 +20,22 @@ const KALLY: BookingRow = {
 
 const row = (content: ReturnType<typeof buildContent>, label: string) => content.rows.find(([l]) => l === label)?.[1]
 
+describe("email d'annulation d'une réservation confirmée", () => {
+  const cancelled: BookingRow = { ...KALLY, status: "cancelled" }
+
+  it("dit quelle date est annulée et que le code reste actif", () => {
+    const content = buildContent("booking_cancelled", cancelled, "Masaje", "Harmony Spa")
+    expect(row(content, "Fecha cancelada")).toBe("sábado, 28 de noviembre de 2026")
+    expect(renderText("Hola,", content)).toContain("Tu código sigue activo")
+    expect(renderText("Hola,", content)).not.toContain("personas extra")
+  })
+
+  it("parle du paiement seulement si des personnes en plus étaient payées", () => {
+    const content = buildContent("booking_cancelled", { ...cancelled, extra_people: 1, extra_payment_status: "paid" }, "Masaje", "")
+    expect(content.paragraphs.join(" ")).toContain("Ya habías pagado personas extra")
+  })
+})
+
 describe("email de confirmation", () => {
   it("affiche exactement la date et l'heure confirmées", () => {
     const content = buildContent("confirmed", KALLY, "Masaje relajante sin salir de casa", "Harmony Spa")
@@ -36,6 +52,12 @@ describe("email de confirmation", () => {
   it("affiche l'heure exacte saisie par l'équipe à la confirmation", () => {
     const content = buildContent("confirmed", { ...KALLY, message: "Horario: 12:30 · Personas: 1" }, "Masaje", "Harmony Spa")
     expect(row(content, "Horario")).toBe("12:30 p. m.")
+  })
+
+  it("affiche la date et l'heure d'une alternative acceptée", () => {
+    const content = buildContent("confirmed", { ...KALLY, requested_date: "2026-12-05", message: "Horario: Tarde (~15:00) · Personas: 1" }, "Masaje", "Harmony Spa")
+    expect(row(content, "Fecha")).toBe("sábado, 5 de diciembre de 2026")
+    expect(row(content, "Horario")).toContain("3:00 p. m.")
   })
 
   it("n'affiche aucune ligne Horario si aucune heure n'est définie", () => {
