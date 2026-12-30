@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { getSupabase } from "@/lib/services/supabase"
 import { hashSessionToken } from "@/lib/utils/sessionToken"
 import { MOMENT_LABEL } from "@/lib/utils/moment"
 import { reportServerError } from "@/lib/services/errorAlert"
+import { sendBeneficiaryBookingEmail } from "@/lib/services/beneficiaryEmail"
 
 // Le bénéficiaire répond à une date alternative proposée par l'équipe
 // (status "alternative_proposed", saisie depuis /pedidos-.../reservas —
@@ -173,6 +174,13 @@ export async function POST(
       reportServerError(req, "BOOKING RESPOND-ALTERNATIVE ACCEPT ERROR", updateError)
       return NextResponse.json({ success: false, error: "SERVER_ERROR" });
     }
+
+    // C'est ici, et non dans Raoul, que la réservation devient confirmée :
+    // sans cet envoi, personne n'enverrait la confirmation. Après la réponse et
+    // sans jamais lever, comme dans POST /api/booking.
+    after(async () => {
+      await sendBeneficiaryBookingEmail(supabase, bookingId, "confirmed")
+    })
 
     return NextResponse.json({ success: true, data: updated });
 

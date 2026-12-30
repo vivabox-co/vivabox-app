@@ -9,7 +9,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 // "booking_received" n'est pas exposé : il part de POST /api/booking
 // lui-même, ici tout de suite après l'insertion — jamais depuis l'extérieur.
-const ALLOWED_KINDS = ["confirmed", "alternative_proposed", "dates_unavailable", "review_request"] as const
+const ALLOWED_KINDS = ["confirmed", "alternative_proposed", "dates_unavailable", "booking_cancelled", "review_request"] as const
 
 function hasValidSecret(req: NextRequest) {
   const expected = process.env.INTERNAL_API_SECRET
@@ -28,7 +28,8 @@ function hasValidSecret(req: NextRequest) {
 
 // Appelée par vivabox-operativo et Raoul (serveur à serveur) juste après que
 // l'équipe a confirmé une réservation, proposé une date alternative, annulé
-// faute de disponibilité ou marqué l'expérience terminée ("review_request") —
+// faute de disponibilité, annulé une réservation déjà confirmée
+// ("booking_cancelled") ou marqué l'expérience terminée ("review_request") —
 // ces transitions de statut n'ont jamais lieu dans ce repo. Le contenu et
 // l'envoi de l'email restent ici, à un seul endroit, pour rester cohérents
 // avec "booking_received" et "welcome" qui partent déjà d'ici. Sans
