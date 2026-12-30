@@ -5,11 +5,19 @@ import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 
 const MAX_DATES = 3
 
+// Date locale « AAAA-MM-JJ » : toISOString() décalait d'un jour à l'est d'UTC.
+function toIso(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 type Props = {
   onClose: () => void
   onSelect: (payload: { dates: string[] }) => void
   initialDates?: string[]
   categoryColor?: string
+  /** Jours de la semaine (0 = dimanche) où le lieu n'ouvre pas. */
+  closedWeekdays?: number[]
 }
 
 export default function DatePickerModal({
@@ -17,6 +25,7 @@ export default function DatePickerModal({
   onSelect,
   initialDates = [],
   categoryColor = "#111",
+  closedWeekdays = [],
 }: Props) {
 
   const [currentMonth, setCurrentMonth] = useState(new Date())
@@ -66,8 +75,8 @@ export default function DatePickerModal({
 
   function toggleDate(day: number) {
     const d = new Date(year, monthIndex, day)
-    if (d < today) return
-    selectDate(d.toISOString().split("T")[0])
+    if (d < today || closedWeekdays.includes(d.getDay())) return
+    selectDate(toIso(d))
   }
 
   function confirm() {
@@ -110,22 +119,22 @@ export default function DatePickerModal({
 
             {days.map(day => {
               const fullDate = new Date(year, monthIndex, day)
-              const isPast = fullDate < today
-              const iso = fullDate.toISOString().split("T")[0]
+              const isUnavailable = fullDate < today || closedWeekdays.includes(fullDate.getDay())
+              const iso = toIso(fullDate)
               const isPreferred = selectedDates[0] === iso
               const isAlternative = !isPreferred && selectedDates.includes(iso)
 
               return (
                 <button
                   key={`${year}-${monthIndex}-${day}`}
-                  disabled={isPast}
+                  disabled={isUnavailable}
                   onClick={() => toggleDate(day)}
                   style={{
                     ...dayCell,
                     ...dayCellRoleStyle(isPreferred, isAlternative, categoryColor),
-                    opacity: isPast ? 0.25 : 1,
+                    opacity: isUnavailable ? 0.25 : 1,
                     transition: "all .2s cubic-bezier(.2,.8,.4,1)",
-                    cursor: isPast ? "default" : "pointer",
+                    cursor: isUnavailable ? "default" : "pointer",
                   }}
                 >
                   {day}
@@ -133,6 +142,10 @@ export default function DatePickerModal({
               )
             })}
           </div>
+
+          {closedWeekdays.length > 0 && (
+            <div style={closedHint}>Los días en gris no están disponibles para esta experiencia.</div>
+          )}
 
           {/* STABLE INFO + RESUMEN */}
           <div style={stableZone}>
@@ -323,3 +336,10 @@ const styleTag = `
   to { opacity: 1; transform: translateY(0); }
 }
 `
+
+const closedHint: React.CSSProperties = {
+  marginTop: 8,
+  fontSize: 12,
+  color: "#777",
+  textAlign: "center",
+}

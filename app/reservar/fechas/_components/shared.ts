@@ -2,18 +2,6 @@ import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 
 export const MAX_DATES = 3
 
-// Pas encore de source de disponibilité par prestador/fecha (voir
-// lib/data/types.ts::Experience — aucun champ horario) : ces créneaux restent
-// génériques pour tout le catalogue, comme avant le retrait du picker
-// d'horaire (voir historique de ce fichier). Le jour où une vraie dispo par
-// prestador existe, c'est ce tableau qu'il faudra remplacer par une source
-// dynamique.
-export const ALL_HOURS = [
-  "08:00", "09:00", "10:00", "11:00",
-  "12:00", "13:00", "14:00", "15:00", "16:00",
-  "17:00", "18:00", "19:00", "20:00",
-]
-
 // Pas de constante ES partagée pour les abréviations de jour dans le projet
 // (DatePickerModal.tsx a le même souci et hardcode aussi localement) — Intl
 // donne des résultats de casse/ponctuation qui varient selon l'environnement

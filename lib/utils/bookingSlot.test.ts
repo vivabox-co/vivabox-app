@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { extractHorarioRaw, formatExactHour, resolveSlotDisplay } from "./bookingSlot"
+import { extractHorarioRaw, formatExactHour, resolveSlotDisplay, buildHorarioSegment } from "./bookingSlot"
 
 // Message réel de la réservation qui a déclenché ce travail : 3 dates
 // proposées, l'équipe a confirmé la 1ère (samedi 28).
@@ -69,5 +69,22 @@ describe("formatExactHour", () => {
 describe("segment Menús", () => {
   it("ne fait pas partie de l'horaire", () => {
     expect(extractHorarioRaw("Horario: Sáb 19 dic.: 13:00 · Personas: 2 · Menús: 2× Res")).toBe("Sáb 19 dic.: 13:00")
+  })
+})
+
+describe("buildHorarioSegment (reprogramación)", () => {
+  it("se vuelve a leer en los 12 meses, sin año", () => {
+    for (let month = 1; month <= 12; month++) {
+      const iso = `2027-${String(month).padStart(2, "0")}-05`
+      const segment = buildHorarioSegment(iso, "15:30")
+      expect(segment).not.toContain("2027")
+      expect(resolveSlotDisplay(`Horario: ${segment} · Personas: 2`, iso)).toBe("3:30 p. m.")
+    }
+  })
+
+  it("sin hora", () => {
+    const message = `Horario: ${buildHorarioSegment("2027-01-05", "")}`
+    expect(message).toBe("Horario: Sin hora preferida (flexible)")
+    expect(resolveSlotDisplay(message, "2027-01-05")).toBe("")
   })
 })

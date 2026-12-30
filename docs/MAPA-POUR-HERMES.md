@@ -196,9 +196,8 @@ permanence, qu'elle soit réservée, pleine ou indisponible.
 
 Preuves :
 
-- `app/reservar/fechas/page.tsx:18-25` : « Pas encore de source de disponibilité par prestador/fecha (voir
-  `lib/data/types.ts::Experience` — aucun champ horario) » ; les heures sont le tableau générique
-  `ALL_HOURS` (08:00 → 20:00) identique pour tout le catalogue.
+- Les heures proposées à la réservation viennent de `lib/constants/openingHours.ts` (horaires par code
+  d'expérience, sinon plage par type) : elles décrivent l'ouverture du lieu, pas une disponibilité.
 - `app/reservar/fechas/page.tsx:329` : le texte prévient que le prestataire peut ne pas avoir de
   disponibilité et qu'on confirmera ensuite.
 - `app/api/booking/route.ts:68-76` : l'insertion dans `bookings` ne vérifie ni la capacité, ni les

@@ -14,6 +14,7 @@ export function FechasCard({
   datesMaxed,
   openCalendar,
   setOpenCalendar,
+  closedWeekdays,
 }: {
   categoryColor: string
   selectedDates: string[]
@@ -21,6 +22,7 @@ export function FechasCard({
   datesMaxed: boolean
   openCalendar: boolean
   setOpenCalendar: (open: boolean) => void
+  closedWeekdays?: number[]
 }) {
   return (
     <>
@@ -70,6 +72,7 @@ export function FechasCard({
         <DatePickerModal
           initialDates={selectedDates}
           categoryColor={categoryColor}
+          closedWeekdays={closedWeekdays}
           onClose={() => setOpenCalendar(false)}
           onSelect={(payload) => {
             setSelectedDates(payload.dates)

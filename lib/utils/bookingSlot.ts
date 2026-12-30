@@ -1,4 +1,5 @@
 import { formatApproxHour } from "./formatApproxHour"
+import { formatLocalDate } from "./formatLocalDate"
 
 // Le créneau d'une réservation vit dans `bookings.message`, segment
 // "Horario: ...", sous plusieurs formes selon le parcours qui l'a écrit :
@@ -28,6 +29,18 @@ function normalizeMonth(raw: string): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .slice(0, 3)
+}
+
+const WEEKDAY_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+
+// Valeur du segment "Horario: ..." pour une date et son heure, sous la forme 1
+// ("Sáb 19 dic.: 15:30"). Jamais d'année : DATE_CHIP (ici et côté operativo)
+// ne la reconnaît pas.
+export function buildHorarioSegment(isoDate: string, hour: string): string {
+  if (!hour) return "Sin hora preferida (flexible)"
+  const [y, m, d] = isoDate.split("-").map(Number)
+  const weekday = WEEKDAY_SHORT[new Date(y, m - 1, d).getDay()]
+  return `${weekday} ${d} ${formatLocalDate(isoDate, { month: "short" })}: ${hour}`
 }
 
 // Valeur brute du segment "Horario: ..." (jusqu'au prochain " · "), ou null.

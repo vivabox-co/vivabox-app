@@ -1,36 +1,57 @@
 "use client"
 
-import { useState } from "react"
-import { Calendar, Sunrise, Sun, Sunset, X } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Calendar, X } from "lucide-react"
 import DatePickerModal from "./DatePickerModal"
+import HourSelect from "./HourSelect"
+import { fetchExperiences } from "@/lib/data/fetchExperiences"
+import { getClosedWeekdays, getSchedule, getTimeSlots, type Bookable } from "@/lib/constants/openingHours"
+import { resolveSlotDisplay } from "@/lib/utils/bookingSlot"
 import { formatLocalDate } from "@/lib/utils/formatLocalDate"
 import { reportError } from "@/lib/utils/reportError"
 
-type Moment = "morning" | "afternoon" | "night"
-
-const MOMENTS: { value: Moment; label: string; icon: React.ReactNode }[] = [
-  { value: "morning", label: "Mañana", icon: <Sunrise size={16} /> },
-  { value: "afternoon", label: "Tarde", icon: <Sun size={16} /> },
-  { value: "night", label: "Noche", icon: <Sunset size={16} /> },
-]
-
 type Props = {
   bookingId: string
+  experienceId: string
+  category: string
   onClose: () => void
   onSuccess: (data: { date: string; time: string }) => void
 }
 
-export default function RescheduleModal({ bookingId, onClose, onSuccess }: Props) {
+export default function RescheduleModal({ bookingId, experienceId, category, onClose, onSuccess }: Props) {
   const [date, setDate] = useState<string | null>(null)
-  const [moment, setMoment] = useState<Moment | null>(null)
+  const [hour, setHour] = useState("")
+  const [openHours, setOpenHours] = useState(false)
+  // null tant que le catalogue charge : ni calendrier ni heures avant, pour ne
+  // pas proposer des jours ou des heures faux.
+  const [experience, setExperience] = useState<Bookable | null>(null)
   const [openCalendar, setOpenCalendar] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const canSubmit = !!date && !!moment && !submitting
+  useEffect(() => {
+    let cancelled = false
+    // Introuvable (retirée du catalogue) : les horaires connus par code
+    // s'appliquent quand même, sinon la plage par type.
+    const fallback: Bookable = { id: experienceId, category, activity_key: "" }
+
+    fetchExperiences()
+      .catch(() => [])
+      .then((list) => {
+        if (!cancelled) setExperience(list.find((e) => e.id === experienceId) ?? fallback)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [experienceId, category])
+
+  const slots = experience && date ? getTimeSlots(experience, date) : []
+  const isStay = !!experience && getSchedule(experience).kind === "arrival"
+  const canSubmit = !!date && !submitting
 
   async function handleSubmit() {
-    if (!date || !moment) return
+    if (!date) return
     setSubmitting(true)
     setError(null)
 
@@ -38,13 +59,13 @@ export default function RescheduleModal({ bookingId, onClose, onSuccess }: Props
       const res = await fetch(`/api/booking/${bookingId}/reschedule`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, moment }),
+        body: JSON.stringify({ date, hour }),
       })
       const data = await res.json()
 
       if (data.success) {
-        const timeMatch = data.data?.message?.match(/Horario:\s*([^·]+)/)
-        onSuccess({ date: data.data?.requested_date ?? date, time: timeMatch ? timeMatch[1].trim() : "" })
+        const newDate = data.data?.requested_date ?? date
+        onSuccess({ date: newDate, time: resolveSlotDisplay(data.data?.message ?? null, newDate) })
         onClose()
       } else {
         reportError("Changement de dates", data.error, { bookingId })
@@ -71,26 +92,28 @@ export default function RescheduleModal({ bookingId, onClose, onSuccess }: Props
           </div>
 
           <p style={hint}>
-            Elige una nueva fecha y momento del día. Volveremos a coordinar con el lugar.
+            Elige una nueva fecha y, si quieres, {isStay ? "tu hora de llegada" : "una hora"}. Volveremos a coordinar con el lugar.
           </p>
 
-          <button onClick={() => setOpenCalendar(true)} style={dateBtn}>
+          <button onClick={() => setOpenCalendar(true)} disabled={!experience} style={{ ...dateBtn, opacity: experience ? 1 : 0.5 }}>
             <Calendar size={16} />
             {date ? formatLocalDate(date, { day: "numeric", month: "long" }) : "Elegir fecha"}
           </button>
 
-          <div style={chipsRow}>
-            {MOMENTS.map((m) => (
-              <button
-                key={m.value}
-                onClick={() => setMoment(m.value)}
-                style={{ ...chip, ...(moment === m.value ? chipActive : {}) }}
-              >
-                {m.icon}
-                {m.label}
-              </button>
-            ))}
-          </div>
+          {date && (
+            <div style={hourRow}>
+              <span style={hourLabel}>{isStay ? "Hora de llegada" : "Hora preferida"}</span>
+              <HourSelect
+                value={hour}
+                options={slots}
+                color="#152F40"
+                open={openHours}
+                onOpenChange={setOpenHours}
+                onChange={setHour}
+                openUp
+              />
+            </div>
+          )}
 
           {error && <p style={errorText}>{error}</p>}
 
@@ -103,8 +126,14 @@ export default function RescheduleModal({ bookingId, onClose, onSuccess }: Props
       {openCalendar && (
         <DatePickerModal
           initialDates={date ? [date] : []}
+          closedWeekdays={experience ? getClosedWeekdays(experience) : []}
           onClose={() => setOpenCalendar(false)}
-          onSelect={(payload) => setDate(payload.dates[0] ?? null)}
+          onSelect={(payload) => {
+            const next = payload.dates[0] ?? null
+            setDate(next)
+            // L'heure choisie peut ne pas exister ce jour-là.
+            if (!next || !experience || !getTimeSlots(experience, next).includes(hour)) setHour("")
+          }}
         />
       )}
     </>
@@ -166,26 +195,15 @@ const dateBtn: React.CSSProperties = {
   textTransform: "capitalize",
 }
 
-const chipsRow: React.CSSProperties = { display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }
-
-const chip: React.CSSProperties = {
-  padding: "10px 14px",
-  borderRadius: 999,
-  border: "1px solid #ddd",
-  background: "#fff",
-  color: "#333",
+const hourRow: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
-  gap: 6,
-  fontSize: 13,
-  cursor: "pointer",
+  justifyContent: "space-between",
+  gap: 8,
+  marginTop: 14,
 }
 
-const chipActive: React.CSSProperties = {
-  border: "2px solid #111",
-  background: "#111",
-  color: "#fff",
-}
+const hourLabel: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: "#444" }
 
 const errorText: React.CSSProperties = { color: "#B42318", fontSize: 13, marginTop: 14 }
 
