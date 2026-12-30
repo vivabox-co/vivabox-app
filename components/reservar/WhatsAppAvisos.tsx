@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react"
 import { getWhatsAppLink } from "@/lib/constants/contact"
+import { avisosMessage } from "@/lib/utils/avisosMessage"
 
 // La personne écrit la première : c'est son accord pour recevoir les avis de sa
 // réservation par WhatsApp. L'app n'envoie rien elle-même, Raoul répond.
@@ -7,16 +8,11 @@ import { getWhatsAppLink } from "@/lib/constants/contact"
 // des avis que personne n'envoie : NEXT_PUBLIC_WHATSAPP_AVISOS=1 pour l'afficher.
 const ENABLED = process.env.NEXT_PUBLIC_WHATSAPP_AVISOS === "1"
 
-export function avisosMessage(experienceTitle: string): string {
-  const title = experienceTitle.trim()
-  return `Hola. Quiero recibir por WhatsApp los avisos de mi reserva${title ? `: ${title}` : ""}.`
-}
-
-export function WhatsAppAvisos({ experienceTitle }: { experienceTitle: string }) {
+export function WhatsAppAvisos({ bookingId, experienceTitle }: { bookingId: string; experienceTitle: string }) {
   if (!ENABLED) return null
   return (
     <div style={{ marginTop: 18, textAlign: "center" }}>
-      <a href={getWhatsAppLink(avisosMessage(experienceTitle))} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+      <a href={getWhatsAppLink(avisosMessage(bookingId, experienceTitle))} target="_blank" rel="noopener noreferrer" style={linkStyle}>
         <MessageCircle size={19} aria-hidden />
         Recibir mis avisos por WhatsApp
       </a>

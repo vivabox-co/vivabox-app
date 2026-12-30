@@ -100,7 +100,7 @@ function ConfirmacionContent() {
             )}
           </button>
 
-          {avisosTitle !== null && <WhatsAppAvisos experienceTitle={avisosTitle} />}
+          {avisosTitle !== null && <WhatsAppAvisos bookingId={bookingId} experienceTitle={avisosTitle} />}
         </div>
       </div>
     </div>

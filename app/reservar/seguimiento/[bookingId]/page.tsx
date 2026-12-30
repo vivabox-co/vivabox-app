@@ -537,7 +537,7 @@ export default function SeguimientoPage() {
 
       {booking.guardianStatus === "not_required" &&
         (status === "requested" || status === "waiting_provider" || status === "searching_alternative") && (
-          <WhatsAppAvisos experienceTitle={exp.title} />
+          <WhatsAppAvisos bookingId={bookingId} experienceTitle={exp.title} />
         )}
 
       {status === "confirmed" && (
