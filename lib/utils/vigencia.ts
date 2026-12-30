@@ -3,7 +3,7 @@
 // No usar activated_at/registration/first_login : la caja es válida desde que
 // se compró, no desde que el beneficiario la activó.
 
-const VIGENCIA_MONTHS = 6
+export const VIGENCIA_MONTHS = 6
 
 // Días restantes en los que ya mostramos el estado de urgencia (ⓘ ver FAQ) —
 // no es una regla de negocio estricta, solo el umbral visual "se acerca el
