@@ -96,7 +96,7 @@ export function getBookingRequirements(
 
   switch (category) {
     case "estancias":
-      return { ...none, document: true, companion: totalPeople >= 2 }
+      return { ...none, document: true, companion: totalPeople >= 2, dietary: true }
     case "aventura":
       return { ...none, body: BODY_ACTIVITIES.has(activityKey), medical: true, pregnancy: true }
     case "bienestar":
@@ -132,6 +132,7 @@ export type GuestDetailsDraft = {
   dietaryOther: boolean
   dietary: string[]
   dietaryNote: string
+  dietaryWho: string // facultatif, à plusieurs : ajouté à la note envoyée
   consent: boolean
 }
 
@@ -151,6 +152,7 @@ export function emptyGuestDetails(): GuestDetailsDraft {
     dietaryOther: false,
     dietary: [],
     dietaryNote: "",
+    dietaryWho: "",
     consent: false,
   }
 }
@@ -279,7 +281,11 @@ export function parseGuestDetails(req: BookingRequirements, input: unknown): Gue
     if (tags.length === 0 && !note) return null
     // « ninguna » ne se cumule avec rien d'autre : ce qui est signalé l'emporte.
     const clean = note || tags.some((t) => t !== "ninguna") ? tags.filter((t) => t !== "ninguna") : tags
-    out.dietary = note ? { tags: clean, note } : { tags: clean }
+    // « ¿Para quién? » précise une restriction, ce n'est jamais une réponse à lui seul.
+    const who = str(raw.dietaryWho, 100)
+    const suffix = who && (note || clean.some((t) => t !== "ninguna")) ? `Para: ${who}` : ""
+    const fullNote = suffix ? [note.slice(0, 297 - suffix.length), suffix].filter(Boolean).join(" · ") : note
+    out.dietary = fullNote ? { tags: clean, note: fullNote } : { tags: clean }
   }
 
   return out
@@ -295,14 +301,14 @@ export function missingAnswers(req: BookingRequirements, d: GuestDetailsDraft): 
   }
   if (req.medical) {
     if (d.hasMedical === null) missing.push("salud")
-    else if (d.hasMedical && !d.medicalDetail.trim()) missing.push("cuál es tu condición")
+    else if (d.hasMedical && !d.medicalDetail.trim()) missing.push("cuál es la condición")
   }
   if (req.pregnancy && d.pregnant === null) missing.push("embarazo")
   if (req.dietary) {
     const note = d.dietaryNote.trim()
     if (d.dietaryHas === null) missing.push("alergias")
     else if (d.dietaryHas && ((d.dietaryOther && !note) || (d.dietary.length === 0 && !note))) {
-      missing.push("cuál es tu alergia o restricción")
+      missing.push("cuál es la alergia o restricción")
     }
   }
   if (!d.consent) missing.push("la autorización de datos")
